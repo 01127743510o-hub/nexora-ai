@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#7e22ce" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Nexora Ai — منصة الذكاء الاصطناعي و RAG المحلية</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#090710',
+              900: '#100c1d',
+              850: '#171129',
+              800: '#1f1736',
+              750: '#291e47',
+              700: '#35275c',
+            },
+            nexora: {
+              300: '#d8b4fe',
+              400: '#c084fc',
+              500: '#9333ea',
+              600: '#7e22ce',
+              700: '#6b21a8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+      background-color: #090710;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 85%, rgba(109, 40, 217, 0.12), transparent 40%);
+      color: #f5f3ff;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(192, 132, 252, 0.22);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(192, 132, 252, 0.42);
+    }
+
+    @keyframes nexoraMicPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192, 132, 252, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(192, 132, 252, 0); }
+    }
+    .mic-listening {
+      animation: nexoraMicPulse 1.5s infinite;
+    }
+
+    @keyframes nexoraDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+    .typing-dot:nth-child(1) { animation: nexoraDot 1.2s infinite 0s; }
+    .typing-dot:nth-child(2) { animation: nexoraDot 1.2s infinite 0.2s; }
+    .typing-dot:nth-child(3) { animation: nexoraDot 1.2s infinite 0.4s; }
+
+    .message-prose h1, .message-prose h2, .message-prose h3 {
+      font-weight: 700;
+      color: #faf5ff;
+      margin-top: 0.9rem;
+      margin-bottom: 0.45rem;
+      line-height: 1.45;
+    }
+    .message-prose h1 { font-size: 1.22rem; }
+    .message-prose h2 { font-size: 1.1rem; }
+    .message-prose h3 { font-size: 1rem; }
+    .message-prose p { margin-bottom: 0.65rem; line-height: 1.78; }
+    .message-prose p:last-child { margin-bottom: 0; }
+    .message-prose ul, .message-prose ol {
+      padding-right: 1.35rem;
+      margin-bottom: 0.7rem;
+      line-height: 1.72;
+    }
+    .message-prose ul { list-style-type: disc; }
+    .message-prose ol { list-style-type: decimal; }
+    .message-prose li { margin-bottom: 0.25rem; }
+    .message-prose blockquote {
+      border-right: 3px solid #a855f7;
+      background: rgba(147, 51, 234, 0.12);
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.6rem;
+      margin: 0.65rem 0;
+      color: #f3e8ff;
+    }
+    .message-prose code.inline-code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      background: rgba(16, 12, 29, 0.9);
+      border: 1px solid rgba(192, 132, 252, 0.24);
+      color: #e9d5ff;
+      padding: 0.12rem 0.42rem;
+      border-radius: 0.4rem;
+      font-size: 0.85em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .nexora-switch:checked {
+      background-color: #9333ea;
+      border-color: #c084fc;
+    }
+  </style>
+</head>
+
+<body class="bg-obsidian-950 text-purple-50 antialiased selection:bg-nexora-500/35 selection:text-nexora-300">
+  <div class="flex h-dvh w-full overflow-hidden">
+    <div
+      id="sidebarBackdrop"
+      class="fixed inset-0 z-30 hidden bg-black/65 md:hidden"
+      onclick="toggleSidebar(false)"
+    ></div>
+
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 right-0 z-40 flex w-72 shrink-0 flex-col border-l border-purple-400/15 bg-obsidian-900/95 backdrop-blur-xl transition-transform duration-200 ease-out md:static md:translate-x-0 translate-x-full"
+    >
+      <div class="border-b border-purple-400/15 p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-nexora-500 to-indigo-600 text-white shadow-lg shadow-nexora-600/30">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-extrabold tracking-wide text-white">Nexora Ai</span>
+                <span class="rounded-md bg-nexora-500/20 border border-nexora-400/30 px-1.5 py-0.5 text-[10px] font-bold text-nexora-300">RAG</span>
+              </div>
+              <p class="text-[11px] text-purple-200/60">مساعد النماذج المحلية الذكي</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="toggleSidebar(false)"
+            title="إغلاق القائمة"
+            class="flex h-8 w-8 items-center justify-center rounded-lg border border-purple-400/15 bg-obsidian-850 text-purple-200 hover:bg-obsidian-800 md:hidden cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <nav aria-label="أقسام التطبيق" class="grid grid-cols-3 gap-1 rounded-xl border border-purple-400/15 bg-obsidian-950/90 p-1 text-[11px] font-semibold">
+          <button type="button" data-nav="chat" onclick="switchView('chat')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>المحادثة</span>
+          </button>
+          <button type="button" data-nav="model-settings" onclick="switchView('model-settings')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>الإعدادات</span>
+          </button>
+          <button type="button" data-nav="knowledge-rag" onclick="switchView('knowledge-rag')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>المعرفة</span>
+          </button>
+          <button type="button" data-nav="server-link" onclick="switchView('server-link')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>السيرفر</span>
+          </button>
+          <button type="button" data-nav="whatsapp-link" onclick="switchView('whatsapp-link')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>واتساب</span>
+          </button>
+          <button type="button" data-nav="github-link" onclick="switchView('github-link')" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 transition cursor-pointer">
+            <span>GitHub</span>
+          </button>
+        </nav>
+
+        <button
+          type="button"
+          onclick="createNewChatAndOpen()"
+          class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 hover:from-nexora-500 hover:to-purple-500 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-nexora-600/25 transition cursor-pointer"
+        >
+          <span>+ محادثة جديدة</span>
+        </button>
+      </div>
+
+      <div class="px-3 pt-3 pb-2">
+        <input
+          id="chatSearchInput"
+          type="text"
+          oninput="renderChatHistory()"
+          placeholder="ابحث في سجل المحادثات..."
+          class="w-full rounded-xl border border-purple-400/15 bg-obsidian-850 py-2 px-3 text-xs text-purple-50 placeholder-purple-300/45 focus:border-nexora-400 focus:outline-none"
+        />
+      </div>
+
+      <div id="chatHistoryList" class="flex-1 overflow-y-auto px-2.5 py-1 space-y-1"></div>
+
+      <div class="border-t border-purple-400/15 bg-obsidian-900 p-3 space-y-2">
+        <div class="rounded-xl border border-purple-400/15 bg-obsidian-850/90 p-2.5 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-purple-100">حالة المنظومة</span>
+            <button type="button" onclick="runDiagnostics(true)" title="فحص فوري للحالة" class="rounded-lg p-1 text-purple-300/70 hover:bg-obsidian-750 hover:text-white transition cursor-pointer">
+              ↻
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-purple-200/70">Ollama</span>
+            <span id="sidebarOllamaBadge" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-purple-200/70">السيرفر المحلي</span>
+            <span id="sidebarServerBadge" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-purple-200/70">قاعدة RAG</span>
+            <span id="sidebarRagBadge" class="inline-flex items-center gap-1.5 rounded-full bg-nexora-500/20 px-2 py-0.5 font-semibold text-nexora-300">مفعّل</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="clearAllChats()"
+          class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-purple-400/15 bg-obsidian-850 hover:bg-red-500/15 hover:border-red-500/30 hover:text-red-200 px-3 py-2 text-xs text-purple-200/75 transition cursor-pointer"
+        >
+          <span>مسح سجل المحادثات</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex min-w-0 flex-1 flex-col bg-obsidian-950/70">
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-purple-400/15 bg-obsidian-950/85 px-3 py-2.5 backdrop-blur-xl sm:px-5">
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onclick="toggleSidebar(true)"
+            title="فتح القائمة"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-purple-400/20 bg-obsidian-900 text-purple-100 hover:bg-obsidian-800 md:hidden cursor-pointer"
+          >
+            ☰
+          </button>
+
+          <div class="relative" id="topModelDropdownWrap">
+            <button
+              id="topModelBtn"
+              type="button"
+              onclick="toggleTopModelMenu()"
+              class="flex items-center gap-2 rounded-xl border border-purple-400/25 bg-obsidian-900 hover:bg-obsidian-850 hover:border-nexora-400/50 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition cursor-pointer"
+            >
+              <span class="h-2 w-2 rounded-full bg-nexora-400"></span>
+              <span id="headerActiveModel" dir="ltr" class="font-mono text-xs sm:text-sm truncate max-w-[130px] sm:max-w-[210px]">qwen3.5:9b</span>
+              <span>▾</span>
+            </button>
+
+            <div
+              id="topModelMenu"
+              class="hidden absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-purple-400/20 bg-obsidian-900 p-2 shadow-2xl z-50"
+            >
+              <div class="flex items-center justify-between border-b border-purple-400/15 px-2.5 py-1.5 mb-1.5">
+                <span class="text-xs font-bold text-purple-100">تبديل النموذج النشط</span>
+                <button type="button" onclick="testOllamaConnection(false)" class="text-[11px] font-semibold text-nexora-300 hover:text-nexora-200 cursor-pointer">
+                  تحديث من Ollama
+                </button>
+              </div>
+              <div id="topModelList" class="max-h-52 overflow-y-auto space-y-1"></div>
+              <div class="mt-2 border-t border-purple-400/15 pt-2 px-1.5 pb-1">
+                <label class="block text-[11px] text-purple-200/70 mb-1">اسم نموذج مخصص:</label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="headerCustomModelInput"
+                    type="text"
+                    dir="ltr"
+                    placeholder="qwen3.5:9b"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();applyHeaderCustomModel();}"
+                    class="flex-1 rounded-lg border border-purple-400/20 bg-obsidian-950 px-2.5 py-1.5 text-xs font-mono text-white placeholder-purple-300/40 focus:border-nexora-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onclick="applyHeaderCustomModel()"
+                    class="rounded-lg bg-nexora-600 hover:bg-nexora-500 px-2.5 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+                  >
+                    تبديل
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <span id="currentViewTitle" class="hidden lg:inline-block rounded-xl border border-purple-400/15 bg-obsidian-900/80 px-3 py-1.5 text-xs font-bold text-nexora-300">
+            المحادثة
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="switchView('chat')" class="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-purple-400/15 bg-obsidian-900 hover:bg-obsidian-800 px-2.5 py-1.5 text-xs font-semibold text-purple-100 transition cursor-pointer">
+            <span>المحادثة</span>
+          </button>
+          <button type="button" onclick="switchView('server-link')" class="inline-flex items-center gap-1.5 rounded-xl border border-nexora-400/30 bg-nexora-600/20 hover:bg-nexora-600/30 px-2.5 py-1.5 text-xs font-bold text-nexora-300 transition cursor-pointer">
+            <span id="headerServerDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span>الربط والسيرفر</span>
+          </button>
+          <button type="button" onclick="openInstallAndPermissionsModal()" class="inline-flex items-center gap-1 rounded-xl border border-purple-400/25 bg-obsidian-900 hover:bg-obsidian-800 px-2.5 py-1.5 text-xs font-bold text-purple-100 transition cursor-pointer">
+            <span>تثبيت وصلاحيات</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="installPermissionsCard" class="hidden mx-auto mt-3 w-[92%] max-w-4xl rounded-2xl border border-nexora-400/45 bg-obsidian-900/95 p-4 text-xs sm:text-sm shadow-2xl z-20 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-nexora-300">تثبيت Nexora Ai كواجهة مستقلة وصلاحيات الجهاز</div>
+          <button type="button" onclick="closeInstallAndPermissionsModal()" class="text-purple-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+        <ul class="list-disc pr-5 space-y-1.5 text-xs text-purple-100/85 leading-relaxed">
+          <li><strong>تثبيت التطبيق على الجهاز:</strong> افتح <code dir="ltr">http://127.0.0.1:7860/index.html</code> بعد تشغيل <code dir="ltr">server.py</code> ومن قائمة المتصفح اختر <strong>تثبيت Nexora Ai / Install app</strong>.</li>
+          <li><strong>صلاحية الميكروفون:</strong> اضغط زر فحص الميكروفون واختر <strong>سماح (Allow)</strong>.</li>
+          <li><strong>المجلدات المحلية:</strong> شغّل <code dir="ltr">python .\server.py</code> داخل <code dir="ltr">D:\local-rag</code> ليتم حفظ الملفات في <code dir="ltr">./docs</code> و <code dir="ltr">./chroma_db</code>.</li>
+        </ul>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="requestMicrophonePermissionCheck()" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer">
+            طلب وفحص صلاحية الميكروفون
+          </button>
+          <button type="button" onclick="copyRunCommandSnippet()" class="rounded-xl border border-purple-400/25 bg-obsidian-850 px-3.5 py-1.5 text-xs font-semibold text-purple-100 cursor-pointer">
+            نسخ أمر التشغيل
+          </button>
+        </div>
+      </div>
+
+      <div id="toastBanner" class="hidden mx-auto mt-3 w-[92%] max-w-4xl rounded-xl border px-4 py-2.5 text-xs sm:text-sm items-center justify-between gap-3 shadow-lg z-20">
+        <span id="toastMessage" class="font-medium"></span>
+        <button type="button" onclick="hideToast()" class="opacity-75 hover:opacity-100 cursor-pointer">✕</button>
+      </div>
+
+      <div id="approvalPromptCard" class="hidden mx-auto mt-3 w-[92%] max-w-4xl rounded-2xl border border-nexora-400/45 bg-obsidian-900/95 p-4 text-xs sm:text-sm shadow-2xl z-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div id="approvalPromptTitle" class="font-extrabold text-nexora-300">طلب إذن وموافقة من المستخدم</div>
+            <p id="approvalPromptDesc" class="text-xs text-purple-100/85 leading-relaxed"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="approvalApproveBtn" type="button" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">
+              موافقة وتنفيذ
+            </button>
+            <button id="approvalRejectBtn" type="button" onclick="resolveUserApproval(false)" class="rounded-xl border border-purple-400/25 bg-obsidian-850 px-3.5 py-2 text-xs font-semibold text-purple-200 cursor-pointer">
+              رفض
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. المحادثة -->
+      <section id="view-chat" class="flex min-h-0 flex-1 flex-col">
+        <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 py-5 sm:px-6">
+          <div id="messagesList" class="mx-auto flex w-full max-w-3xl flex-col gap-5"></div>
+        </div>
+
+        <div class="border-t border-purple-400/15 bg-obsidian-950/90 px-3 pt-2.5 pb-3 sm:px-6 sm:pb-4 backdrop-blur-xl">
+          <div class="mx-auto w-full max-w-3xl">
+            <div id="attachmentsPreviewBar" class="hidden mb-2.5 flex flex-wrap gap-2 rounded-2xl border border-purple-400/20 bg-obsidian-900/90 p-2.5"></div>
+
+            <div id="voiceStatusBar" class="hidden mb-2 flex items-center justify-between gap-2 rounded-xl border border-nexora-400/40 bg-nexora-600/15 px-3 py-1.5 text-xs text-nexora-300">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="h-2 w-2 rounded-full bg-nexora-400 animate-ping shrink-0"></span>
+                <span id="voiceStatusText" class="truncate">جاري الاستماع باللغة العربية... تحدث الآن</span>
+              </div>
+              <button type="button" onclick="stopVoiceInput()" class="shrink-0 rounded-lg bg-nexora-500/25 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer">
+                إيقاف
+              </button>
+            </div>
+
+            <div class="rounded-2xl border border-purple-400/20 bg-obsidian-900/95 shadow-2xl shadow-purple-950/40 focus-within:border-nexora-400/70 transition">
+              <textarea
+                id="promptTextarea"
+                rows="1"
+                placeholder="اسأل Nexora Ai عن ملفات RAG، أرفق صورة أو ملفاً، أو اضغط الميكروفون للتحدث..."
+                oninput="autoResizeTextarea(this)"
+                onkeydown="handleComposerKeydown(event)"
+                class="max-h-44 w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm sm:text-[15px] leading-relaxed text-white placeholder-purple-200/40 focus:outline-none"
+              ></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <input
+                    id="filePickerInput"
+                    type="file"
+                    multiple
+                    accept="image/*,.txt,.md,.pdf,.csv,.json,.py,.js,.ts,.html,.css,.log,.xml,.yaml,.yml"
+                    onchange="handleFilesPicked(event)"
+                    class="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onclick="document.getElementById('filePickerInput').click()"
+                    title="رفع صور أو ملفات"
+                    class="flex h-9 items-center gap-1 rounded-xl border border-purple-400/20 bg-obsidian-850 hover:bg-obsidian-800 px-2.5 text-xs text-purple-100 transition cursor-pointer"
+                  >
+                    <span>📎</span>
+                    <span id="composerAttachBadge" class="hidden rounded-md bg-nexora-600/30 px-1.5 py-0.5 text-[10px] font-bold text-nexora-200"></span>
+                  </button>
+
+                  <button
+                    id="micToggleBtn"
+                    type="button"
+                    onclick="toggleVoiceInput()"
+                    title="إدخال صوتي بالميكروفون"
+                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-400/20 bg-obsidian-850 hover:bg-obsidian-800 text-purple-100 transition cursor-pointer"
+                  >
+                    🎤
+                  </button>
+
+                  <select
+                    id="composerModelSelect"
+                    onchange="selectActiveModel(this.value)"
+                    aria-label="اختيار النموذج"
+                    class="h-9 max-w-[140px] sm:max-w-[180px] rounded-xl border border-purple-400/20 bg-obsidian-850 px-2.5 text-xs font-mono text-purple-100 focus:border-nexora-400 focus:outline-none cursor-pointer"
+                  ></select>
+
+                  <button
+                    type="button"
+                    onclick="requestExplanationOnDemand()"
+                    class="flex h-9 items-center gap-1.5 rounded-xl border border-nexora-400/35 bg-nexora-600/20 hover:bg-nexora-600/35 text-nexora-200 px-2.5 text-xs font-bold transition cursor-pointer"
+                  >
+                    <span class="hidden md:inline">شرح عند الطلب</span>
+                  </button>
+
+                  <button
+                    id="voiceExplainChatBtn"
+                    type="button"
+                    onclick="explainConversationByVoice()"
+                    class="flex h-9 items-center gap-1.5 rounded-xl border border-fuchsia-400/35 bg-fuchsia-600/20 hover:bg-fuchsia-600/35 text-fuchsia-200 px-2.5 text-xs font-bold transition cursor-pointer"
+                  >
+                    <span id="voiceExplainBtnLabel">شرح بصوتي</span>
+                  </button>
+
+                  <button
+                    id="voiceCommandBtn"
+                    type="button"
+                    onclick="toggleVoiceCommandMode()"
+                    class="flex h-9 items-center gap-1.5 rounded-xl border border-purple-400/35 bg-obsidian-850 hover:bg-obsidian-800 text-purple-100 px-2.5 text-xs font-bold transition cursor-pointer"
+                  >
+                    <span>تحكم صوتي</span>
+                  </button>
+
+                  <label class="flex h-9 items-center gap-1.5 rounded-xl border border-purple-400/20 bg-obsidian-850 px-2.5 text-xs text-purple-100 cursor-pointer">
+                    <input id="composerWebSearchChk" type="checkbox" onchange="toggleWebSearchSetting(this.checked)" class="accent-nexora-500 cursor-pointer" />
+                    <span class="hidden sm:inline">بحث ويب</span>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    id="sendPromptBtn"
+                    type="button"
+                    onclick="sendChatMessage()"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 hover:from-nexora-500 hover:to-purple-500 px-4 text-xs sm:text-sm font-bold text-white shadow-md transition cursor-pointer"
+                  >
+                    <span>إرسال</span>
+                  </button>
+                  <button
+                    id="stopGenBtn"
+                    type="button"
+                    onclick="stopGeneration()"
+                    class="hidden h-9 items-center gap-1.5 rounded-xl border border-red-400/40 bg-red-600/25 hover:bg-red-600/40 px-3.5 text-xs sm:text-sm font-bold text-red-100 transition cursor-pointer"
+                  >
+                    <span>إيقاف</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-purple-200/50">
+              <span>Enter للإرسال • Shift+Enter لسطر جديد</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="exportActiveChatMarkdown()" class="rounded-md border border-purple-400/15 bg-obsidian-900 hover:bg-obsidian-800 px-2 py-0.5 text-[11px] text-purple-200 cursor-pointer">
+                  تصدير MD
+                </button>
+                <button type="button" onclick="copyRunCommandSnippet()" class="rounded-md border border-purple-400/15 bg-obsidian-900 hover:bg-obsidian-800 px-2 py-0.5 text-[11px] text-nexora-300 cursor-pointer">
+                  نسخ أمر التشغيل
+                </button>
+                <span id="composerRagHint" class="text-nexora-300/80 font-medium">RAG مفعّل</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. إعدادات النموذج -->
+      <section id="view-model-settings" class="hidden flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/15 pb-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-white">إعدادات النموذج والتوليد</h1>
+              <p class="text-xs sm:text-sm text-purple-200/65 mt-0.5">تحكم في النموذج، معاملات التوليد، واسترجاع RAG.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportSettingsJson()" class="rounded-xl border border-purple-400/25 bg-obsidian-900 px-3 py-2 text-xs font-semibold text-purple-100 cursor-pointer">تصدير JSON</button>
+              <button type="button" onclick="document.getElementById('importSettingsFile').click()" class="rounded-xl border border-purple-400/25 bg-obsidian-900 px-3 py-2 text-xs font-semibold text-purple-100 cursor-pointer">استيراد JSON</button>
+              <input id="importSettingsFile" type="file" accept=".json,application/json" onchange="importSettingsJson(event)" class="hidden" />
+              <button type="button" onclick="resetAllModelSettings()" class="rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200 cursor-pointer">استعادة الافتراضي</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="msChatModel" class="block text-xs font-bold text-nexora-300">نموذج المحادثة النشط</label>
+              <select id="msChatModel" onchange="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2.5 text-xs sm:text-sm font-mono text-white focus:border-nexora-400 focus:outline-none"></select>
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="msEmbedModel" class="block text-xs font-bold text-nexora-300">نموذج التضمين (Embedding)</label>
+              <input id="msEmbedModel" type="text" dir="ltr" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2.5 text-xs sm:text-sm font-mono text-white focus:border-nexora-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="msSystemPrompt" class="text-xs font-bold text-nexora-300">تعليمات النظام (System Prompt)</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applySystemPreset('rag-ar')" class="rounded-lg border border-nexora-400/30 bg-nexora-600/15 px-2.5 py-1 text-[11px] font-semibold text-nexora-200 cursor-pointer">منظومة Nexora الشاملة</button>
+                <button type="button" onclick="applySystemPreset('coding')" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-200 cursor-pointer">مهندس برمجة</button>
+                <button type="button" onclick="applySystemPreset('study')" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-200 cursor-pointer">شرح وتلخيص دروس</button>
+                <button type="button" onclick="applySystemPreset('cybersec')" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-200 cursor-pointer">أمن سيبراني دفاعي</button>
+              </div>
+            </div>
+            <textarea id="msSystemPrompt" rows="5" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 p-3 text-xs sm:text-sm leading-relaxed text-white focus:border-nexora-400 focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-purple-100">Temperature</span>
+                <span id="msTempVal" dir="ltr" class="font-mono text-nexora-300">0.70</span>
+              </div>
+              <input id="msTemperature" type="range" min="0" max="1.5" step="0.05" oninput="updateSliderLabels(); onModelSettingsChange();" class="w-full accent-nexora-500 cursor-pointer" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-purple-100">Top-P</span>
+                <span id="msTopPVal" dir="ltr" class="font-mono text-nexora-300">0.90</span>
+              </div>
+              <input id="msTopP" type="range" min="0.1" max="1" step="0.05" oninput="updateSliderLabels(); onModelSettingsChange();" class="w-full accent-nexora-500 cursor-pointer" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="msTopK" class="block text-xs font-bold text-purple-100">Top-K</label>
+              <input id="msTopK" type="number" min="1" max="200" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="msRepeatPenalty" class="block text-xs font-bold text-purple-100">Repeat Penalty</label>
+              <input id="msRepeatPenalty" type="number" step="0.05" min="0.8" max="2.5" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="msNumCtx" class="block text-xs font-bold text-purple-100">Context Window (num_ctx)</label>
+              <input id="msNumCtx" type="number" step="512" min="1024" max="65536" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="msNumPredict" class="block text-xs font-bold text-purple-100">Max Tokens (num_predict)</label>
+              <input id="msNumPredict" type="number" step="128" min="128" max="16384" oninput="onModelSettingsChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-400/10 pb-3">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white">عدد مقاطع RAG المسترجعة (Top-K Chunks)</div>
+              </div>
+              <input id="msRagTopK" type="number" min="1" max="15" oninput="onModelSettingsChange()" class="w-28 rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs font-mono text-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="flex items-center justify-between gap-3 rounded-xl border border-purple-400/15 bg-obsidian-950/70 p-3 cursor-pointer">
+                <span class="text-xs font-bold text-purple-100">استخدام قاعدة RAG</span>
+                <input id="msUseRag" type="checkbox" onchange="onModelSettingsChange()" class="nexora-switch h-4 w-4 accent-nexora-500 cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between gap-3 rounded-xl border border-purple-400/15 bg-obsidian-950/70 p-3 cursor-pointer">
+                <span class="text-xs font-bold text-purple-100">البث المباشر (Stream)</span>
+                <input id="msStream" type="checkbox" onchange="onModelSettingsChange()" class="nexora-switch h-4 w-4 accent-nexora-500 cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between gap-3 rounded-xl border border-purple-400/15 bg-obsidian-950/70 p-3 cursor-pointer">
+                <span class="text-xs font-bold text-purple-100">الحفظ التلقائي</span>
+                <input id="msAutoSave" type="checkbox" onchange="onModelSettingsChange()" class="nexora-switch h-4 w-4 accent-nexora-500 cursor-pointer" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. المعرفة والمكتبات -->
+      <section id="view-knowledge-rag" class="hidden flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/15 pb-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-white">المعرفة والمكتبات المحلية (RAG)</h1>
+              <p class="text-xs sm:text-sm text-purple-200/65 mt-0.5">أضف معلومات ومستندات ومكتبات مرجعية لتغذية RAG المحلي والنماذج مباشرة.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="triggerRagReindex()" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">
+                إعادة فهرسة RAG الآن
+              </button>
+              <button type="button" onclick="loadKnowledgeOverview()" class="rounded-xl border border-purple-400/25 bg-obsidian-900 px-3.5 py-2 text-xs font-bold text-purple-100 cursor-pointer">
+                تحديث السجلات
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4">
+              <div class="text-[11px] text-purple-200/60">إجمالي المقاطع المفهرسة (Chunks)</div>
+              <div id="kbTotalChunks" class="mt-1 text-xl font-extrabold text-nexora-300 font-mono">—</div>
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4">
+              <div class="text-[11px] text-purple-200/60">مدخلات المعرفة والمكتبات</div>
+              <div id="kbEntriesCount" class="mt-1 text-xl font-extrabold text-white font-mono">0</div>
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4">
+              <div class="text-[11px] text-purple-200/60">حالة مزامنة RAG</div>
+              <div id="kbSyncStatus" class="mt-1 text-xs font-bold text-amber-300">جاهز للمزامنة</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/95 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="kbFormTitle" class="text-sm sm:text-base font-extrabold text-white">إضافة معلومة أو مكتبة مرجعية جديدة</h2>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyLibraryStarter('python-rag')" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-200 cursor-pointer">+ مكتبة بايثون و RAG</button>
+                <button type="button" onclick="applyLibraryStarter('sec-playbook')" class="rounded-lg border border-nexora-400/30 bg-nexora-600/15 px-2.5 py-1 text-[11px] font-semibold text-nexora-200 cursor-pointer">+ مرجع أمن سيبراني</button>
+                <button type="button" onclick="applyLibraryStarter('web-app-saas')" class="rounded-lg border border-purple-400/35 bg-purple-600/20 px-2.5 py-1 text-[11px] font-semibold text-purple-100 cursor-pointer">+ مكتبات الويب و SaaS</button>
+                <button type="button" onclick="installCuratedLibrariesPack()" class="rounded-lg bg-gradient-to-r from-nexora-600 to-purple-600 px-3 py-1 text-[11px] font-bold text-white cursor-pointer">
+                  تزويد RAG بكل المكتبات دفعة واحدة
+                </button>
+              </div>
+            </div>
+
+            <input id="kbEditId" type="hidden" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="kbTitleInput" class="block text-xs font-bold text-purple-100 mb-1">اسم الملف / المكتبة / المرجع</label>
+                <input id="kbTitleInput" type="text" placeholder="مثال: rag_notes.md" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm text-white" />
+              </div>
+              <div>
+                <label for="kbCategoryInput" class="block text-xs font-bold text-purple-100 mb-1">التصنيف / المكتبة</label>
+                <select id="kbCategoryInput" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm text-white cursor-pointer">
+                  <option value="مستندات RAG">مستندات RAG</option>
+                  <option value="مكتبات ومراجع">مكتبات ومراجع</option>
+                  <option value="أمن سيبراني">أمن سيبراني</option>
+                  <option value="هندسة وبرمجة">هندسة وبرمجة</option>
+                  <option value="الترجمة واللغات">الترجمة واللغات</option>
+                  <option value="البيانات والذكاء الاصطناعي">البيانات والذكاء الاصطناعي</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-purple-100 mb-1">استيراد ملف نصي/كود</label>
+                <button type="button" onclick="document.getElementById('kbFileUpload').click()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-850 px-3 py-2 text-xs font-semibold text-nexora-300 cursor-pointer">
+                  اختيار ملف (.md, .txt, .py, .json...)
+                </button>
+                <input id="kbFileUpload" type="file" accept=".txt,.md,.py,.js,.ts,.html,.css,.json,.csv,.log,.yaml,.yml" onchange="handleKbFileImport(event)" class="hidden" />
+              </div>
+            </div>
+
+            <div>
+              <label for="kbContentInput" class="block text-xs font-bold text-purple-100 mb-1">المحتوى المعرفي أو توثيق المكتبة</label>
+              <textarea id="kbContentInput" rows="5" placeholder="اكتب المحتوى المرجعي هنا..." class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 p-3 text-xs sm:text-sm leading-relaxed text-white"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button type="button" onclick="resetKnowledgeForm()" class="rounded-xl border border-purple-400/20 bg-obsidian-850 px-3.5 py-2 text-xs font-semibold text-purple-200 cursor-pointer">تفريغ الحقول</button>
+              <button type="button" onclick="saveKnowledgeEntry()" class="rounded-xl bg-nexora-600 hover:bg-nexora-500 px-4 py-2 text-xs font-bold text-white cursor-pointer">حفظ وتحديث المعرفة</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold text-white">المعلومات والمكتبات المسجلة</h2>
+              <span id="kbIndexedSourcesSummary" class="text-xs text-purple-200/65"></span>
+            </div>
+            <div id="kbServerFilesBar" class="hidden flex-wrap gap-1.5 rounded-xl border border-purple-400/15 bg-obsidian-900/70 p-2.5 text-xs"></div>
+            <div id="kbEntriesList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. الربط والسيرفر -->
+      <section id="view-server-link" class="hidden flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/15 pb-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-white">الربط بـ Ollama والسيرفر المحلي</h1>
+              <p class="text-xs sm:text-sm text-purple-200/65 mt-0.5">اختبر الاتصال وتحكم في السيرفر المحلي من <code dir="ltr">D:\local-rag</code>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="testOllamaConnection(false)" class="rounded-xl border border-purple-400/25 bg-obsidian-900 px-3.5 py-2 text-xs font-bold text-purple-100 cursor-pointer">اختبار الاتصال بـ Ollama</button>
+              <button type="button" onclick="checkLocalServerStatus(false)" class="rounded-xl bg-nexora-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">فحص السيرفر المحلي</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="srvOllamaUrl" class="text-xs font-bold text-nexora-300">عنوان Ollama الأساسي</label>
+                <span id="diagOllamaPill" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">غير مفحوص</span>
+              </div>
+              <input id="srvOllamaUrl" type="text" dir="ltr" oninput="onServerConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2.5 text-xs sm:text-sm font-mono text-white" />
+              <p id="diagOllamaDetail" class="text-[11px] text-purple-200/65">الافتراضي: http://127.0.0.1:11434</p>
+            </div>
+
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="srvBackendUrl" class="text-xs font-bold text-nexora-300">رابط السيرفر المحلي / RAG API</label>
+                <span id="diagServerPill" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">غير مفحوص</span>
+              </div>
+              <input id="srvBackendUrl" type="text" dir="ltr" oninput="onServerConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2.5 text-xs sm:text-sm font-mono text-white" />
+              <p id="diagServerDetail" class="text-[11px] text-purple-200/65">الافتراضي: http://127.0.0.1:7860/api/chat</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-nexora-400/25 bg-obsidian-900/95 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                  <span id="controllerStatusDot" class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                  <span>التحكم في السيرفر المحلي</span>
+                </h2>
+                <p id="controllerStatusText" class="text-xs text-purple-200/65 mt-0.5"></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="startLocalServerController()" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">▶ تشغيل السيرفر</button>
+                <button type="button" onclick="stopLocalServerController()" class="rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 py-2 text-xs font-bold text-red-200 cursor-pointer">⏹ إيقاف السيرفر</button>
+                <button type="button" onclick="restartLocalServerController()" class="rounded-xl border border-purple-400/25 bg-obsidian-850 px-3.5 py-2 text-xs font-bold text-purple-100 cursor-pointer">↻ إعادة التشغيل</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label for="srvProjectDir" class="block text-[11px] font-bold text-purple-200/80 mb-1">مجلد مشروع RAG المحلي</label>
+                <input id="srvProjectDir" type="text" dir="ltr" oninput="onServerConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label for="srvPort" class="block text-[11px] font-bold text-purple-200/80 mb-1">منفذ السيرفر (Port)</label>
+                <input id="srvPort" type="number" min="1024" max="65535" oninput="onServerConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs font-mono text-white" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-purple-200">سجل الكونسول المباشر</span>
+                  <select id="logFilterSelect" onchange="renderConsoleLogs()" class="rounded-lg border border-purple-400/20 bg-obsidian-950 px-2 py-1 text-[11px] text-purple-100 cursor-pointer">
+                    <option value="ALL">كل السجلات</option>
+                    <option value="INFO">INFO</option>
+                    <option value="OK">OK</option>
+                    <option value="WARN">WARN</option>
+                    <option value="ERR">ERR</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="copyConsoleLogs()" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-100 cursor-pointer">نسخ السجل</button>
+                  <button type="button" onclick="clearConsoleLogs()" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-200/75 cursor-pointer">مسح السجل</button>
+                </div>
+              </div>
+              <div id="consoleLogViewer" dir="ltr" class="h-44 overflow-y-auto rounded-xl border border-purple-400/15 bg-obsidian-950 p-3 font-mono text-xs leading-relaxed text-left space-y-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. واتساب -->
+      <section id="view-whatsapp-link" class="hidden flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/15 pb-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-white">الربط بواتساب (WhatsApp)</h1>
+              <p class="text-xs sm:text-sm text-purple-200/65 mt-0.5">إرسال الرسائل أو فتح رابط <code dir="ltr">wa.me</code> أو ربط <code dir="ltr">Webhook</code> عبر السيرفر المحلي.</p>
+            </div>
+            <button type="button" onclick="sendWhatsAppMessageFromForm()" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">
+              إرسال / فتح في واتساب
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="waDefaultPhone" class="block text-xs font-bold text-nexora-300">رقم المستلم الافتراضي (بدون +)</label>
+              <input id="waDefaultPhone" type="text" dir="ltr" placeholder="201012345678" oninput="onWhatsAppConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="waVerifyToken" class="block text-xs font-bold text-nexora-300">Verify Token</label>
+              <input id="waVerifyToken" type="text" dir="ltr" placeholder="nexora_wa_verify_token" oninput="onWhatsAppConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="waPhoneNumberId" class="block text-xs font-bold text-nexora-300">Phone Number ID (اختياري)</label>
+              <input id="waPhoneNumberId" type="text" dir="ltr" placeholder="123456789012345" oninput="onWhatsAppConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2.5">
+              <label for="waAccessToken" class="block text-xs font-bold text-nexora-300">Access Token (اختياري)</label>
+              <input id="waAccessToken" type="password" dir="ltr" placeholder="EAAG..." oninput="onWhatsAppConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/95 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="waMessageBody" class="text-xs font-bold text-nexora-300">نص الرسالة</label>
+              <button type="button" onclick="fillWhatsAppFromActiveChat()" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-100 cursor-pointer">
+                سحب آخر رد من المحادثة
+              </button>
+            </div>
+            <textarea id="waMessageBody" rows="4" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 p-3 text-xs sm:text-sm leading-relaxed text-white"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-purple-200/65">
+              <span>مسار Webhook: <code dir="ltr" class="text-nexora-300">/api/whatsapp/webhook</code></span>
+              <span id="waDirectLinkWrap"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. GitHub -->
+      <section id="view-github-link" class="hidden flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/15 pb-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-white">الربط بـ GitHub ومزامنة المستودعات</h1>
+              <p class="text-xs sm:text-sm text-purple-200/65 mt-0.5">استعرض ملفات المستودعات وأضفها إلى قاعدة المعرفة والـ RAG المحلي.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="testGitHubConnection()" class="rounded-xl border border-purple-400/25 bg-obsidian-900 px-3.5 py-2 text-xs font-bold text-purple-100 cursor-pointer">فحص حساب GitHub</button>
+              <button type="button" onclick="fetchGitHubRepoTree()" class="rounded-xl bg-gradient-to-r from-nexora-600 to-purple-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer">جلب ملفات المستودع</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="ghUsername" class="block text-xs font-bold text-nexora-300">اسم المستخدم (Owner)</label>
+              <input id="ghUsername" type="text" dir="ltr" placeholder="01127743510o-hub" oninput="onGitHubConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="ghRepo" class="block text-xs font-bold text-nexora-300">المستودع (owner/repo أو repo)</label>
+              <input id="ghRepo" type="text" dir="ltr" placeholder="01127743510o-hub/nexora-ai" oninput="onGitHubConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+            <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+              <label for="ghBranch" class="block text-xs font-bold text-nexora-300">الفرع (Branch)</label>
+              <input id="ghBranch" type="text" dir="ltr" placeholder="main" oninput="onGitHubConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+            <label for="ghToken" class="block text-xs font-bold text-nexora-300">Personal Access Token (اختياري)</label>
+            <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." oninput="onGitHubConfigChange()" class="w-full rounded-xl border border-purple-400/20 bg-obsidian-950 px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+            <div id="ghAccountStatus" class="text-xs text-purple-200/70 pt-1">حالة الربط: غير مفحوص بعد</div>
+          </div>
+
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/95 p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-white">ملفات المستودع المختار</h2>
+              <span id="ghRepoFilesCount" class="text-xs text-purple-200/65">0 ملف</span>
+            </div>
+            <div id="ghRepoFilesList" class="max-h-72 overflow-y-auto divide-y divide-purple-400/10 rounded-xl border border-purple-400/15 bg-obsidian-950"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const KEYS = {
+      CHATS: 'nexora_ai_chats_v1',
+      ACTIVE_CHAT: 'nexora_ai_active_chat_v1',
+      SETTINGS: 'nexora_ai_settings_v1',
+      MODELS: 'nexora_ai_models_v1',
+      ACTIVE_VIEW: 'nexora_ai_active_view_v1',
+      KNOWLEDGE: 'nexora_ai_knowledge_v1',
+      WHATSAPP: 'nexora_ai_whatsapp_v1',
+      GITHUB: 'nexora_ai_github_v1',
+    };
+
+    const PRESET_MODELS = [
+      'qwen3.5:9b',
+      'qwen3-vl:8b',
+      'nomic-embed-text:latest',
+      'qwen3:8b',
+      'llama3.2',
+      'deepseek-r1',
+    ];
+
+    const SYSTEM_PRESETS = {
+      'rag-ar':
+        'أنت Nexora Ai، مساعد ذكي متعدد التخصصات ومهندس أنظمة محلي باللغة العربية الفصحى الميسّرة والدقيقة. اعتمد بدقة على المستندات والمكتبات والملفات المرفقة عند توفرها، واذكر اسم المصدر بوضوح، وقدّم إجابات منظمة وواضحة.',
+      coding:
+        'أنت مهندس برمجيات ومعمارية أنظمة ومصمم مواقع وتطبيقات وواجهات خبير. اكتب كوداً نظيفاً، واضحاً، مكتملاً وقابلاً للتشغيل الفوري مع شرح مختصر للقرارات الهندسية وكيفية التحقق.',
+      study:
+        'أنت معلم وموجّه أكاديمي خبير في تبسيط وشرح وتلخيص الدروس باللغة العربية بأسلوب متدرج واضح مع أمثلة عملية وملخص ختامي.',
+      cybersec:
+        'أنت خبير أمن سيبراني دفاعي وتحليلي (Blue Team / DFIR / AppSec / Threat Modeling). قدّم تحليلاً دفاعياً ومعالجة آمنة للبيئات المصرح بها فقط.',
+    };
+
+    const DEFAULT_SETTINGS = {
+      selectedModel: 'qwen3.5:9b',
+      embedModel: 'nomic-embed-text:latest',
+      systemPrompt: SYSTEM_PRESETS['rag-ar'],
+      temperature: 0.7,
+      topP: 0.9,
+      topK: 40,
+      repeatPenalty: 1.1,
+      numCtx: 8192,
+      numPredict: 2048,
+      ragTopK: 4,
+      useRag: true,
+      stream: true,
+      autoSave: true,
+      ollamaUrl: 'http://127.0.0.1:11434',
+      backendUrl: 'http://127.0.0.1:7860/api/chat',
+      projectDir: 'D:\\local-rag',
+      serverPort: 7860,
+    };
+
+    const CURATED_RAG_LIBRARIES = [
+      {
+        id: 'kb_lib_programming_stack',
+        key: 'python-rag',
+        title: 'programming_and_rag_libraries_guide.md',
+        category: 'هندسة وبرمجة',
+        content: 'مرجع مكتبات البرمجة وهندسة الأنظمة وبناء RAG المحلي: FastAPI، Uvicorn، HTTPX، Pydantic، ChromaDB، FAISS، PyMuPDF، Playwright.',
+      },
+      {
+        id: 'kb_lib_cybersecurity_stack',
+        key: 'sec-playbook',
+        title: 'cybersecurity_libraries_and_defense_guide.md',
+        category: 'أمن سيبراني',
+        content: 'مرجع مكتبات وأطر الأمن السيبراني الدفاعي والتحليلي للبيئات المصرح بها: cryptography، PyJWT، Argon2، Semgrep، Bandit، Sigma، MITRE ATT&CK، OWASP ASVS.',
+      },
+      {
+        id: 'kb_lib_web_app_saas',
+        key: 'web-app-saas',
+        title: 'web_apps_and_saas_architecture_libraries.md',
+        category: 'مكتبات ومراجع',
+        content: 'مرجع بناء مواقع الويب والتطبيقات وأنظمة SaaS: React، Next.js، Tailwind CSS، FastAPI، Node.js، PostgreSQL، SQLite، Redis، WebSockets، SSE، RBAC.',
+      },
+    ];
+
+    let settings = loadSettings();
+    let modelCatalog = loadModelCatalog();
+    let chats = loadChats();
+    let knowledgeEntries = loadKnowledgeEntries();
+    let serverIndexedSources = [];
+    let serverTotalChunks = null;
+    let activeChatId = localStorage.getItem(KEYS.ACTIVE_CHAT) || (chats[0]?.id ?? null);
+    let activeView = localStorage.getItem(KEYS.ACTIVE_VIEW) || 'chat';
+
+    let pendingAttachments = [];
+    let isGenerating = false;
+    let currentAbortController = null;
+    let localServerRunning = false;
+    let workspaceState = { webSearchEnabled: false };
+    let pendingApprovalResolver = null;
+    let isVoiceCommandListening = false;
+    let voiceCommandRecognizer = null;
+    let consoleLogs = [];
+    let speechRecognizer = null;
+    let isListeningVoice = false;
+    let voiceBaseText = '';
+    let isSpeakingChat = false;
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(KEYS.SETTINGS);
+        return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+      } catch {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function persistSettings(force = false) {
+      if (!settings.autoSave && !force) return;
+      try {
+        localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+      } catch {}
+    }
+
+    function loadModelCatalog() {
+      try {
+        const raw = localStorage.getItem(KEYS.MODELS);
+        const parsed = raw ? JSON.parse(raw) : PRESET_MODELS;
+        return Array.from(new Set([...PRESET_MODELS, ...(Array.isArray(parsed) ? parsed : []), settings.selectedModel].filter(Boolean)));
+      } catch {
+        return [...PRESET_MODELS];
+      }
+    }
+
+    function persistModelCatalog() {
+      try {
+        localStorage.setItem(KEYS.MODELS, JSON.stringify(modelCatalog));
+      } catch {}
+    }
+
+    function loadChats() {
+      try {
+        const raw = localStorage.getItem(KEYS.CHATS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistChats() {
+      if (!settings.autoSave) return;
+      try {
+        localStorage.setItem(KEYS.CHATS, JSON.stringify(chats));
+        if (activeChatId) localStorage.setItem(KEYS.ACTIVE_CHAT, activeChatId);
+      } catch {
+        showToast('تعذر حفظ بعض المحادثات بسبب حجم البيانات.', 'warn');
+      }
+    }
+
+    function getActiveChat() {
+      return chats.find((c) => c.id === activeChatId) || null;
+    }
+
+    let toastTimeout = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !msgEl) return;
+      banner.classList.remove(
+        'hidden',
+        'border-nexora-400/40', 'bg-nexora-600/20', 'text-nexora-200',
+        'border-amber-400/40', 'bg-amber-500/15', 'text-amber-200',
+        'border-red-400/40', 'bg-red-500/15', 'text-red-200'
+      );
+      if (type === 'error') banner.classList.add('border-red-400/40', 'bg-red-500/15', 'text-red-200');
+      else if (type === 'warn') banner.classList.add('border-amber-400/40', 'bg-amber-500/15', 'text-amber-200');
+      else banner.classList.add('border-nexora-400/40', 'bg-nexora-600/20', 'text-nexora-200');
+
+      msgEl.textContent = message;
+      banner.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(hideToast, 4500);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toastBanner');
+      if (banner) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }
+    }
+
+    function switchView(viewName) {
+      const allowed = ['chat', 'model-settings', 'knowledge-rag', 'server-link', 'whatsapp-link', 'github-link'];
+      activeView = allowed.includes(viewName) ? viewName : 'chat';
+      localStorage.setItem(KEYS.ACTIVE_VIEW, activeView);
+
+      for (const v of allowed) {
+        document.getElementById(`view-${v}`)?.classList.toggle('hidden', activeView !== v);
+      }
+
+      const titles = {
+        'chat': 'المحادثة',
+        'model-settings': 'إعدادات النموذج',
+        'knowledge-rag': 'المعرفة والمكتبات (RAG)',
+        'server-link': 'الربط والسيرفر',
+        'whatsapp-link': 'الربط بواتساب',
+        'github-link': 'الربط بـ GitHub',
+      };
+      const titleEl = document.getElementById('currentViewTitle');
+      if (titleEl) titleEl.textContent = titles[activeView];
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-nav') === activeView;
+        btn.className = isCurrent
+          ? 'nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 bg-nexora-600 text-white shadow-md shadow-nexora-600/30 transition cursor-pointer'
+          : 'nav-tab flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-purple-200/70 hover:bg-obsidian-850 hover:text-white transition cursor-pointer';
+      });
+
+      if (activeView === 'model-settings') populateModelSettingsForm();
+      else if (activeView === 'knowledge-rag') {
+        renderKnowledgeView();
+        loadKnowledgeOverview();
+      } else if (activeView === 'server-link') {
+        populateServerForm();
+        renderConsoleLogs();
+      } else if (activeView === 'whatsapp-link') populateWhatsAppForm();
+      else if (activeView === 'github-link') populateGitHubForm();
+      else if (activeView === 'chat') {
+        renderMessages();
+        scrollToBottom(false);
+      }
+
+      toggleSidebar(false);
+    }
+
+    function toggleSidebar(forceOpen) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (!sidebar || !backdrop) return;
+      const isOpen = !sidebar.classList.contains('translate-x-full');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+      sidebar.classList.toggle('translate-x-full', !shouldOpen);
+      backdrop.classList.toggle('hidden', !shouldOpen);
+    }
+
+    function createNewChat(switchToChat = true) {
+      const chat = {
+        id: 'nx_chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: 'محادثة جديدة',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        model: settings.selectedModel,
+        messages: [],
+      };
+      chats.unshift(chat);
+      if (switchToChat) activeChatId = chat.id;
+      persistChats();
+      renderChatHistory();
+      if (switchToChat) {
+        switchView('chat');
+        document.getElementById('promptTextarea')?.focus();
+      }
+      return chat;
+    }
+
+    function createNewChatAndOpen() {
+      createNewChat(true);
+    }
+
+    function selectChat(chatId) {
+      if (isGenerating) stopGeneration();
+      activeChatId = chatId;
+      persistChats();
+      renderChatHistory();
+      switchView('chat');
+    }
+
+    function deleteChat(event, chatId) {
+      event.stopPropagation();
+      chats = chats.filter((c) => c.id !== chatId);
+      if (activeChatId === chatId) activeChatId = chats[0]?.id || null;
+      persistChats();
+      renderChatHistory();
+      if (activeView === 'chat') renderMessages();
+      showToast('تم حذف المحادثة.', 'info');
+    }
+
+    function clearAllChats() {
+      if (!chats.length) return;
+      chats = [];
+      activeChatId = null;
+      persistChats();
+      renderChatHistory();
+      if (activeView === 'chat') renderMessages();
+      showToast('تم مسح سجل المحادثات.', 'info');
+    }
+
+    function renderChatHistory() {
+      const listEl = document.getElementById('chatHistoryList');
+      const search = (document.getElementById('chatSearchInput')?.value || '').trim().toLowerCase();
+      if (!listEl) return;
+
+      const filtered = chats.filter((c) => {
+        if (!search) return true;
+        return (c.title || '').toLowerCase().includes(search) ||
+          (c.messages || []).some((m) => (m.content || '').toLowerCase().includes(search));
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="rounded-xl border border-dashed border-purple-400/15 p-4 text-center text-xs text-purple-200/45">${search ? 'لا توجد نتائج مطابقة.' : 'لا توجد محادثات بعد.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((c) => {
+          const isActive = c.id === activeChatId && activeView === 'chat';
+          return `
+            <div
+              onclick="selectChat('${escapeAttr(c.id)}')"
+              class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs transition cursor-pointer ${
+                isActive ? 'bg-obsidian-800 text-white border border-nexora-400/35' : 'text-purple-100/80 hover:bg-obsidian-850 hover:text-white border border-transparent'
+              }"
+            >
+              <span class="truncate font-medium">${escapeHtml(c.title || 'محادثة جديدة')}</span>
+              <button type="button" onclick="deleteChat(event, '${escapeAttr(c.id)}')" class="opacity-70 sm:opacity-0 group-hover:opacity-100 rounded-lg p-1 text-purple-300/60 hover:bg-red-500/20 hover:text-red-200 cursor-pointer">✕</button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleTopModelMenu(forceOpen) {
+      const menu = document.getElementById('topModelMenu');
+      if (!menu) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) renderTopModelList();
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('topModelDropdownWrap');
+      const menu = document.getElementById('topModelMenu');
+      if (wrap && menu && !wrap.contains(e.target)) menu.classList.add('hidden');
+    });
+
+    function selectActiveModel(modelName) {
+      const clean = (modelName || '').trim();
+      if (!clean) return;
+      settings.selectedModel = clean;
+      if (!modelCatalog.includes(clean)) {
+        modelCatalog.unshift(clean);
+        persistModelCatalog();
+      }
+      persistSettings();
+      syncAllModelSelectors();
+      toggleTopModelMenu(false);
+      showToast(`تم تفعيل النموذج: ${clean}`, 'info');
+    }
+
+    function applyHeaderCustomModel() {
+      const input = document.getElementById('headerCustomModelInput');
+      const val = (input?.value || '').trim();
+      if (!val) {
+        showToast('أدخل اسم النموذج أولاً.', 'warn');
+        return;
+      }
+      input.value = '';
+      selectActiveModel(val);
+    }
+
+    function syncAllModelSelectors() {
+      const headerLabel = document.getElementById('headerActiveModel');
+      if (headerLabel) headerLabel.textContent = settings.selectedModel;
+
+      const composerSelect = document.getElementById('composerModelSelect');
+      if (composerSelect) {
+        composerSelect.innerHTML = modelCatalog
+          .map((m) => `<option value="${escapeAttr(m)}" ${m === settings.selectedModel ? 'selected' : ''}>${escapeHtml(m)}</option>`)
+          .join('');
+      }
+
+      const msChatSelect = document.getElementById('msChatModel');
+      if (msChatSelect) {
+        msChatSelect.innerHTML = modelCatalog
+          .map((m) => `<option value="${escapeAttr(m)}" ${m === settings.selectedModel ? 'selected' : ''}>${escapeHtml(m)}</option>`)
+          .join('');
+      }
+
+      renderTopModelList();
+      updateRagBadges();
+    }
+
+    function renderTopModelList() {
+      const list = document.getElementById('topModelList');
+      if (!list) return;
+      list.innerHTML = modelCatalog
+        .map((m) => {
+          const active = m === settings.selectedModel;
+          return `
+            <button
+              type="button"
+              onclick="selectActiveModel('${escapeAttr(m)}')"
+              class="w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-right text-xs transition cursor-pointer ${
+                active ? 'bg-nexora-600/25 border border-nexora-400/45 text-white font-bold' : 'text-purple-100 hover:bg-obsidian-850 border border-transparent'
+              }"
+            >
+              <span dir="ltr" class="font-mono truncate">${escapeHtml(m)}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function updateRagBadges() {
+      const sidebarRag = document.getElementById('sidebarRagBadge');
+      const composerHint = document.getElementById('composerRagHint');
+      if (sidebarRag) {
+        sidebarRag.textContent = settings.useRag ? 'مفعّل' : 'متوقف';
+      }
+      if (composerHint) {
+        composerHint.textContent = settings.useRag ? `RAG مفعّل (Top-K: ${settings.ragTopK})` : 'وضع Ollama المباشر';
+      }
+    }
+
+    function populateModelSettingsForm() {
+      syncAllModelSelectors();
+      document.getElementById('msChatModel').value = settings.selectedModel;
+      document.getElementById('msEmbedModel').value = settings.embedModel;
+      document.getElementById('msSystemPrompt').value = settings.systemPrompt;
+      document.getElementById('msTemperature').value = settings.temperature;
+      document.getElementById('msTopP').value = settings.topP;
+      document.getElementById('msTopK').value = settings.topK;
+      document.getElementById('msRepeatPenalty').value = settings.repeatPenalty;
+      document.getElementById('msNumCtx').value = settings.numCtx;
+      document.getElementById('msNumPredict').value = settings.numPredict;
+      document.getElementById('msRagTopK').value = settings.ragTopK;
+      document.getElementById('msUseRag').checked = Boolean(settings.useRag);
+      document.getElementById('msStream').checked = Boolean(settings.stream);
+      document.getElementById('msAutoSave').checked = Boolean(settings.autoSave);
+      updateSliderLabels();
+    }
+
+    function updateSliderLabels() {
+      const tEl = document.getElementById('msTempVal');
+      const pEl = document.getElementById('msTopPVal');
+      if (tEl) tEl.textContent = Number(document.getElementById('msTemperature')?.value || 0.7).toFixed(2);
+      if (pEl) pEl.textContent = Number(document.getElementById('msTopP')?.value || 0.9).toFixed(2);
+    }
+
+    function onModelSettingsChange() {
+      settings.selectedModel = document.getElementById('msChatModel')?.value || settings.selectedModel;
+      settings.embedModel = (document.getElementById('msEmbedModel')?.value || '').trim() || DEFAULT_SETTINGS.embedModel;
+      settings.systemPrompt = document.getElementById('msSystemPrompt')?.value ?? settings.systemPrompt;
+      settings.temperature = parseFloat(document.getElementById('msTemperature')?.value ?? settings.temperature);
+      settings.topP = parseFloat(document.getElementById('msTopP')?.value ?? settings.topP);
+      settings.topK = parseInt(document.getElementById('msTopK')?.value, 10) || 40;
+      settings.repeatPenalty = parseFloat(document.getElementById('msRepeatPenalty')?.value) || 1.1;
+      settings.numCtx = parseInt(document.getElementById('msNumCtx')?.value, 10) || 8192;
+      settings.numPredict = parseInt(document.getElementById('msNumPredict')?.value, 10) || 2048;
+      settings.ragTopK = Math.max(1, Math.min(15, parseInt(document.getElementById('msRagTopK')?.value, 10) || 4));
+      settings.useRag = Boolean(document.getElementById('msUseRag')?.checked);
+      settings.stream = Boolean(document.getElementById('msStream')?.checked);
+      settings.autoSave = Boolean(document.getElementById('msAutoSave')?.checked);
+      persistSettings();
+      syncAllModelSelectors();
+    }
+
+    function applySystemPreset(key) {
+      if (!SYSTEM_PRESETS[key]) return;
+      settings.systemPrompt = SYSTEM_PRESETS[key];
+      const ta = document.getElementById('msSystemPrompt');
+      if (ta) ta.value = settings.systemPrompt;
+      persistSettings();
+      showToast('تم تطبيق قالب تعليمات النظام.', 'info');
+    }
+
+    function resetAllModelSettings() {
+      settings = {
+        ...DEFAULT_SETTINGS,
+        ollamaUrl: settings.ollamaUrl,
+        backendUrl: settings.backendUrl,
+        projectDir: settings.projectDir,
+        serverPort: settings.serverPort,
+      };
+      persistSettings(true);
+      populateModelSettingsForm();
+      syncAllModelSelectors();
+      showToast('تمت استعادة الإعدادات الافتراضية.', 'info');
+    }
+
+    function exportSettingsJson() {
+      const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nexora-ai-settings.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير الإعدادات JSON.', 'info');
+    }
+
+    function importSettingsJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          settings = { ...DEFAULT_SETTINGS, ...JSON.parse(String(reader.result || '{}')) };
+          persistSettings(true);
+          populateModelSettingsForm();
+          populateServerForm();
+          syncAllModelSelectors();
+          showToast('تم استيراد الإعدادات بنجاح.', 'info');
+        } catch {
+          showToast('ملف JSON غير صالح.', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    /* ---------------- Knowledge & Libraries (Single Clean Definitions) ---------------- */
+    function loadKnowledgeEntries() {
+      try {
+        const raw = localStorage.getItem(KEYS.KNOWLEDGE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      return CURATED_RAG_LIBRARIES.map((item) => ({
+        id: item.id,
+        title: item.title,
+        category: item.category,
+        content: item.content,
+        updatedAt: Date.now(),
+      }));
+    }
+
+    function persistKnowledgeEntries() {
+      try {
+        localStorage.setItem(KEYS.KNOWLEDGE, JSON.stringify(knowledgeEntries));
+      } catch {}
+    }
+
+    function applyLibraryStarter(kind) {
+      const matched = CURATED_RAG_LIBRARIES.find((item) => item.key === kind);
+      if (!matched) {
+        showToast('لم يتم العثور على القالب المطلوب.', 'warn');
+        return;
+      }
+      document.getElementById('kbEditId').value = '';
+      document.getElementById('kbTitleInput').value = matched.title;
+      document.getElementById('kbCategoryInput').value = matched.category;
+      document.getElementById('kbContentInput').value = matched.content;
+      showToast('تم تعبئة قالب المكتبة؛ اضغط "حفظ وتحديث المعرفة" لتسجيله.', 'info');
+    }
+
+    async function installCuratedLibrariesPack() {
+      let syncedCount = 0;
+      for (const lib of CURATED_RAG_LIBRARIES) {
+        const exists = knowledgeEntries.some((k) => k.title === lib.title);
+        if (exists) {
+          knowledgeEntries = knowledgeEntries.map((k) =>
+            k.title === lib.title
+              ? { ...k, category: lib.category, content: lib.content, updatedAt: Date.now() }
+              : k
+          );
+        } else {
+          knowledgeEntries.unshift({
+            id: lib.id + '_' + Math.random().toString(36).slice(2, 5),
+            title: lib.title,
+            category: lib.category,
+            content: lib.content,
+            updatedAt: Date.now(),
+          });
+        }
+        const ok = await syncKnowledgeToBackend(lib.title, lib.content);
+        if (ok) syncedCount += 1;
+      }
+
+      persistKnowledgeEntries();
+      renderKnowledgeView();
+
+      if (syncedCount > 0) {
+        showToast(`تم تزويد RAG بـ ${CURATED_RAG_LIBRARIES.length} مكتبات مرجعية ومزامنتها مع السيرفر.`, 'info');
+      } else {
+        showToast(`تمت إضافة ${CURATED_RAG_LIBRARIES.length} مكتبات مرجعية إلى قاعدة المعرفة المحلية.`, 'info');
+      }
+    }
+
+    function handleKbFileImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const titleInput = document.getElementById('kbTitleInput');
+        const contentInput = document.getElementById('kbContentInput');
+        if (titleInput && !titleInput.value.trim()) titleInput.value = file.name;
+        if (contentInput) contentInput.value = String(reader.result || '').slice(0, 30000);
+        showToast(`تم تحميل محتوى ${file.name} في النموذج.`, 'info');
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    function resetKnowledgeForm() {
+      document.getElementById('kbEditId').value = '';
+      document.getElementById('kbTitleInput').value = '';
+      document.getElementById('kbCategoryInput').value = 'مستندات RAG';
+      document.getElementById('kbContentInput').value = '';
+      const titleEl = document.getElementById('kbFormTitle');
+      if (titleEl) titleEl.textContent = 'إضافة معلومة أو مكتبة مرجعية جديدة';
+    }
+
+    function editKnowledgeEntry(id) {
+      const item = knowledgeEntries.find((k) => k.id === id);
+      if (!item) return;
+      document.getElementById('kbEditId').value = item.id;
+      document.getElementById('kbTitleInput').value = item.title;
+      document.getElementById('kbCategoryInput').value = item.category || 'مستندات RAG';
+      document.getElementById('kbContentInput').value = item.content;
+      const titleEl = document.getElementById('kbFormTitle');
+      if (titleEl) titleEl.textContent = 'تعديل عنصر المعرفة / المكتبة';
+      document.getElementById('kbTitleInput')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteKnowledgeEntry(id) {
+      knowledgeEntries = knowledgeEntries.filter((k) => k.id !== id);
+      persistKnowledgeEntries();
+      renderKnowledgeView();
+      showToast('تم حذف العنصر من قائمة المعرفة المحلية.', 'info');
+    }
+
+    async function saveKnowledgeEntry() {
+      const editId = (document.getElementById('kbEditId')?.value || '').trim();
+      const title = (document.getElementById('kbTitleInput')?.value || '').trim();
+      const category = document.getElementById('kbCategoryInput')?.value || 'مستندات RAG';
+      const content = (document.getElementById('kbContentInput')?.value || '').trim();
+
+      if (!title || !content) {
+        showToast('أدخل اسم المرجع/الملف والمحتوى أولاً.', 'warn');
+        return;
+      }
+
+      if (editId) {
+        knowledgeEntries = knowledgeEntries.map((k) =>
+          k.id === editId ? { ...k, title, category, content, updatedAt: Date.now() } : k
+        );
+      } else {
+        knowledgeEntries.unshift({
+          id: 'kb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          title,
+          category,
+          content,
+          updatedAt: Date.now(),
+        });
+      }
+
+      persistKnowledgeEntries();
+      resetKnowledgeForm();
+      renderKnowledgeView();
+
+      const synced = await syncKnowledgeToBackend(title, content);
+      if (synced) {
+        showToast('تم حفظ العنصر ومزامنته مع السيرفر المحلي وقاعدة RAG.', 'info');
+      } else {
+        showToast('تم حفظ العنصر محلياً في المتصفح؛ شغّل server.py لمزامنته مع ./docs و ChromaDB.', 'warn');
+      }
+    }
+
+    function getBackendOrigin() {
+      try {
+        return new URL(settings.backendUrl.trim()).origin;
+      } catch {
+        return `http://127.0.0.1:${Number(settings.serverPort) || 7860}`;
+      }
+    }
+
+    async function syncKnowledgeToBackend(filename, content) {
+      try {
+        const origin = getBackendOrigin();
+        const res = await fetch(`${origin}/api/knowledge/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename,
+            content,
+            embed_model: settings.embedModel,
+          }),
+        });
+        if (!res.ok) return false;
+        await loadKnowledgeOverview(true);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function triggerRagReindex() {
+      try {
+        const origin = getBackendOrigin();
+        const res = await fetch(`${origin}/api/rag/reindex`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ embed_model: settings.embedModel }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        serverTotalChunks = data.total_chunks ?? serverTotalChunks;
+        serverIndexedSources = Array.isArray(data.sources) ? data.sources : serverIndexedSources;
+        renderKnowledgeView();
+        showToast(`تمت إعادة الفهرسة (${data.total_chunks ?? 0} مقطع).`, 'info');
+      } catch {
+        renderKnowledgeView();
+        showToast('السيرفر المحلي غير متصل حالياً.', 'warn');
+      }
+    }
+
+    async function loadKnowledgeOverview(silent = false) {
+      try {
+        const origin = getBackendOrigin();
+        const res = await fetch(`${origin}/api/rag/status`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        serverTotalChunks = typeof data.total_chunks === 'number' ? data.total_chunks : 0;
+        serverIndexedSources = Array.isArray(data.sources) ? data.sources : [];
+        renderKnowledgeView();
+      } catch {
+        if (!silent) renderKnowledgeView();
+      }
+    }
+
+    async function deleteServerDocSource(filename) {
+      try {
+        const origin = getBackendOrigin();
+        const res = await fetch(`${origin}/api/knowledge/delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename, embed_model: settings.embedModel }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'تعذر حذف الملف من السيرفر.', 'warn');
+          return;
+        }
+        serverTotalChunks = data.total_chunks ?? serverTotalChunks;
+        serverIndexedSources = Array.isArray(data.sources) ? data.sources : [];
+        renderKnowledgeView();
+        showToast(`تم حذف "${filename}" وإعادة فهرسة RAG.`, 'info');
+      } catch {
+        showToast('السيرفر المحلي غير متصل لحذف ملف ./docs.', 'warn');
+      }
+    }
+
+    function renderKnowledgeView() {
+      const countEl = document.getElementById('kbEntriesCount');
+      const chunksEl = document.getElementById('kbTotalChunks');
+      const syncEl = document.getElementById('kbSyncStatus');
+      const sourcesEl = document.getElementById('kbIndexedSourcesSummary');
+      const serverFilesBar = document.getElementById('kbServerFilesBar');
+      const listEl = document.getElementById('kbEntriesList');
+
+      if (countEl) countEl.textContent = String(knowledgeEntries.length);
+      if (chunksEl) chunksEl.textContent = serverTotalChunks !== null ? String(serverTotalChunks) : 'غير متصل';
+      if (syncEl) {
+        if (serverTotalChunks !== null) {
+          syncEl.textContent = 'متصل بـ ChromaDB';
+          syncEl.className = 'mt-1 text-xs font-bold text-emerald-300';
+        } else {
+          syncEl.textContent = 'وضع محلي (المتصفح)';
+          syncEl.className = 'mt-1 text-xs font-bold text-amber-300';
+        }
+      }
+      if (sourcesEl) {
+        sourcesEl.textContent = serverIndexedSources.length ? `ملفات ./docs (${serverIndexedSources.length})` : '';
+      }
+      if (serverFilesBar) {
+        if (serverIndexedSources.length) {
+          serverFilesBar.classList.remove('hidden');
+          serverFilesBar.classList.add('flex');
+          serverFilesBar.innerHTML = serverIndexedSources
+            .map(
+              (fn) => `
+              <span class="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/20 bg-obsidian-950 px-2.5 py-1 text-[11px] font-mono text-purple-100">
+                <span>${escapeHtml(fn)}</span>
+                <button type="button" onclick="deleteServerDocSource('${escapeAttr(fn)}')" class="text-rose-300 hover:text-rose-100 cursor-pointer">✕</button>
+              </span>
+            `
+            )
+            .join('');
+        } else {
+          serverFilesBar.classList.add('hidden');
+          serverFilesBar.classList.remove('flex');
+          serverFilesBar.innerHTML = '';
+        }
+      }
+
+      if (!listEl) return;
+      if (!knowledgeEntries.length) {
+        listEl.innerHTML = `<div class="rounded-2xl border border-dashed border-purple-400/15 p-6 text-center text-xs text-purple-200/50">لا توجد مدخلات معرفة مسجلة بعد.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = knowledgeEntries
+        .map(
+          (item) => `
+          <div class="rounded-2xl border border-purple-400/15 bg-obsidian-900/90 p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-bold text-xs sm:text-sm text-white truncate" dir="ltr">${escapeHtml(item.title)}</span>
+                <span class="rounded-md bg-nexora-500/20 px-2 py-0.5 text-[10px] font-bold text-nexora-300">${escapeHtml(item.category || 'معرفة')}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="editKnowledgeEntry('${escapeAttr(item.id)}')" class="rounded-lg border border-purple-400/20 bg-obsidian-850 px-2.5 py-1 text-[11px] font-semibold text-purple-100 cursor-pointer">تعديل</button>
+                <button type="button" onclick="deleteKnowledgeEntry('${escapeAttr(item.id)}')" class="rounded-lg border border-red-400/20 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-200 cursor-pointer">حذف</button>
+              </div>
+            </div>
+            <p class="text-xs text-purple-200/75 whitespace-pre-wrap leading-relaxed">${escapeHtml(item.content)}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /* ---------------- Server, Console & Diagnostics ---------------- */
+    function populateServerForm() {
+      document.getElementById('srvOllamaUrl').value = settings.ollamaUrl;
+      document.getElementById('srvBackendUrl').value = settings.backendUrl;
+      document.getElementById('srvProjectDir').value = settings.projectDir;
+      document.getElementById('srvPort').value = settings.serverPort;
+      updateControllerStatusUI();
+    }
+
+    function onServerConfigChange() {
+      settings.ollamaUrl = (document.getElementById('srvOllamaUrl')?.value || '').trim() || DEFAULT_SETTINGS.ollamaUrl;
+      settings.backendUrl = (document.getElementById('srvBackendUrl')?.value || '').trim() || DEFAULT_SETTINGS.backendUrl;
+      settings.projectDir = (document.getElementById('srvProjectDir')?.value || '').trim() || DEFAULT_SETTINGS.projectDir;
+      const portInp = document.getElementById('srvPort');
+      if (portInp) {
+        const portNum = parseInt(portInp.value, 10) || 7860;
+        settings.serverPort = portNum;
+        const bInp = document.getElementById('srvBackendUrl');
+        if (bInp && document.activeElement !== bInp) {
+          settings.backendUrl = `http://127.0.0.1:${portNum}/api/chat`;
+          bInp.value = settings.backendUrl;
+        }
+      }
+      persistSettings();
+    }
+
+    function appendConsoleLog(level, message) {
+      const ts = new Date().toTimeString().split(' ')[0];
+      consoleLogs.push({ ts, level, message });
+      if (consoleLogs.length > 250) consoleLogs = consoleLogs.slice(-250);
+      renderConsoleLogs();
+    }
+
+    function renderConsoleLogs() {
+      const viewer = document.getElementById('consoleLogViewer');
+      if (!viewer) return;
+      const filter = document.getElementById('logFilterSelect')?.value || 'ALL';
+      const rows = consoleLogs.filter((entry) => filter === 'ALL' || entry.level === filter);
+      if (!rows.length) {
+        viewer.innerHTML = `<div class="text-purple-300/40">[INFO] No logs matching "${escapeHtml(filter)}".</div>`;
+        return;
+      }
+      const colorMap = { INFO: 'text-purple-200', OK: 'text-emerald-300', WARN: 'text-amber-300', ERR: 'text-rose-400' };
+      viewer.innerHTML = rows
+        .map((r) => `<div class="${colorMap[r.level] || 'text-purple-100'}"><span class="text-purple-400/60">[${escapeHtml(r.ts)}]</span> <span class="font-bold">[${escapeHtml(r.level)}]</span> ${escapeHtml(r.message)}</div>`)
+        .join('');
+      viewer.scrollTop = viewer.scrollHeight;
+    }
+
+    function clearConsoleLogs() {
+      consoleLogs = [];
+      renderConsoleLogs();
+    }
+
+    function copyConsoleLogs() {
+      copyToClipboard(consoleLogs.map((r) => `[${r.ts}] [${r.level}] ${r.message}`).join('\n'), 'تم نسخ سجل الكونسول.');
+    }
+
+    function updateControllerStatusUI() {
+      const dot = document.getElementById('controllerStatusDot');
+      const headerDot = document.getElementById('headerServerDot');
+      const statusText = document.getElementById('controllerStatusText');
+      if (dot) dot.className = localServerRunning ? 'h-2.5 w-2.5 rounded-full bg-emerald-400' : 'h-2.5 w-2.5 rounded-full bg-amber-400';
+      if (headerDot) headerDot.className = localServerRunning ? 'h-2 w-2 rounded-full bg-emerald-400' : 'h-2 w-2 rounded-full bg-amber-400';
+      if (statusText) {
+        statusText.textContent = localServerRunning
+          ? `السيرفر نشط على المنفذ ${settings.serverPort} (${settings.projectDir})`
+          : `السيرفر متوقف في وحدة التحكم — المنفذ: ${settings.serverPort}`;
+      }
+    }
+
+    async function startLocalServerController() {
+      appendConsoleLog('INFO', `Starting server control on port ${settings.serverPort}...`);
+      localServerRunning = true;
+      updateControllerStatusUI();
+      try {
+        const res = await fetch(`${getBackendOrigin()}/api/server/control`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'start', project_dir: settings.projectDir }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          appendConsoleLog('OK', data.message || 'Server started.');
+          await runDiagnostics(true);
+          showToast(data.message || 'تم تشغيل السيرفر بنجاح.', 'info');
+          return;
+        }
+      } catch {}
+      const reachable = await checkLocalServerStatus(true);
+      if (reachable) showToast('السيرفر المحلي متصل.', 'info');
+      else showToast('شغّل python .\\server.py من التيرمينال ثم استخدم أزرار التحكم.', 'warn');
+    }
+
+    async function stopLocalServerController() {
+      try {
+        await fetch(`${getBackendOrigin()}/api/server/control`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'stop', project_dir: settings.projectDir }),
+        });
+      } catch {}
+      localServerRunning = false;
+      updateControllerStatusUI();
+      setBadge('sidebarServerBadge', false, 'متوقف');
+      setPill('diagServerPill', false, 'متوقف');
+      appendConsoleLog('WARN', 'Server controller stopped.');
+      showToast('تم إيقاف وضع السيرفر في وحدة التحكم.', 'info');
+    }
+
+    async function restartLocalServerController() {
+      await stopLocalServerController();
+      await startLocalServerController();
+    }
+
+    async function testOllamaConnection(silent = false) {
+      const base = settings.ollamaUrl.replace(/\/+$/, '');
+      const detailEl = document.getElementById('diagOllamaDetail');
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(`${base}/api/tags`, { signal: controller.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const models = Array.isArray(data.models) ? data.models.map((m) => m.name || m.model).filter(Boolean) : [];
+        if (models.length) {
+          modelCatalog = Array.from(new Set([...models, ...PRESET_MODELS, settings.selectedModel]));
+          persistModelCatalog();
+          syncAllModelSelectors();
+        }
+        setBadge('sidebarOllamaBadge', true, 'متصل');
+        setPill('diagOllamaPill', true, 'متصل');
+        if (detailEl) detailEl.textContent = `متصل • النماذج المتاحة: ${models.length}`;
+        if (!silent) showToast(`تم الاتصال بـ Ollama (${models.length} نموذج).`, 'info');
+        return true;
+      } catch (err) {
+        setBadge('sidebarOllamaBadge', false, 'غير متصل');
+        setPill('diagOllamaPill', false, 'غير متصل');
+        if (detailEl) detailEl.textContent = `تعذر الوصول إلى ${base} (${err.message || 'غير متاح'})`;
+        if (!silent) showToast('تعذر الوصول إلى Ollama؛ تأكد من تشغيل ollama serve.', 'warn');
+        return false;
+      }
+    }
+
+    async function checkLocalServerStatus(silent = false) {
+      const targetUrl = settings.backendUrl.trim();
+      const detailEl = document.getElementById('diagServerDetail');
+      const origin = getBackendOrigin();
+      for (const url of [`${origin}/health`, `${origin}/api/health`, targetUrl]) {
+        try {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 2200);
+          const res = await fetch(url, { method: 'GET', signal: controller.signal });
+          clearTimeout(t);
+          if (res.ok || res.status === 405 || res.status === 422) {
+            localServerRunning = true;
+            updateControllerStatusUI();
+            setBadge('sidebarServerBadge', true, 'نشط');
+            setPill('diagServerPill', true, 'نشط');
+            if (detailEl) detailEl.textContent = `السيرفر المحلي نشط على ${url}`;
+            if (!silent) showToast('السيرفر المحلي نشط.', 'info');
+            return true;
+          }
+        } catch {}
+      }
+      setBadge('sidebarServerBadge', false, localServerRunning ? 'وضع محلي' : 'غير متصل');
+      setPill('diagServerPill', false, localServerRunning ? 'وضع محلي' : 'غير متصل');
+      if (detailEl) detailEl.textContent = `غير متصل على ${targetUrl}`;
+      return false;
+    }
+
+    async function runDiagnostics() {
+      await Promise.all([testOllamaConnection(true), checkLocalServerStatus(true), loadKnowledgeOverview(true)]);
+    }
+
+    function setBadge(id, ok, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = ok
+        ? 'inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300'
+        : 'inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300';
+      el.textContent = text;
+    }
+
+    function setPill(id, ok, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = ok
+        ? 'rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300'
+        : 'rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+      el.textContent = text;
+    }
+
+    /* ---------------- Voice & Attachments ---------------- */
+    function toggleVoiceInput() {
+      if (isListeningVoice) {
+        stopVoiceInput();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('المتصفح لا يدعم الإملاء الصوتي.', 'warn');
+        return;
+      }
+      const rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = 'ar-EG';
+      rec.onstart = () => {
+        isListeningVoice = true;
+        voiceBaseText = document.getElementById('promptTextarea')?.value || '';
+        document.getElementById('micToggleBtn')?.classList.add('mic-listening');
+        document.getElementById('voiceStatusBar')?.classList.remove('hidden');
+      };
+      rec.onresult = (event) => {
+        let finalChunk = '';
+        let interimChunk = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalChunk += piece;
+          else interimChunk += piece;
+        }
+        if (finalChunk) {
+          const sep = voiceBaseText && !voiceBaseText.endsWith(' ') ? ' ' : '';
+          voiceBaseText = `${voiceBaseText}${sep}${finalChunk.trim()}`;
+        }
+        const ta = document.getElementById('promptTextarea');
+        if (ta) {
+          ta.value = voiceBaseText + (interimChunk ? (voiceBaseText ? ' ' : '') + interimChunk : '');
+          autoResizeTextarea(ta);
+        }
+      };
+      rec.onerror = () => stopVoiceInput();
+      rec.onend = () => stopVoiceInput();
+      speechRecognizer = rec;
+      rec.start();
+    }
+
+    function stopVoiceInput() {
+      if (speechRecognizer && isListeningVoice) {
+        try { speechRecognizer.stop(); } catch {}
+      }
+      isListeningVoice = false;
+      document.getElementById('micToggleBtn')?.classList.remove('mic-listening');
+      document.getElementById('voiceStatusBar')?.classList.add('hidden');
+    }
+
+    async function handleFilesPicked(event) {
+      const files = Array.from(event.target?.files || []);
+      for (const file of files) {
+        const id = 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        if ((file.type || '').startsWith('image/')) {
+          const dataUrl = await new Promise((res) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ''));
+            r.readAsDataURL(file);
+          });
+          pendingAttachments.push({
+            id,
+            type: 'image',
+            name: file.name,
+            size: file.size,
+            dataUrl,
+            base64: dataUrl.includes(',') ? dataUrl.split(',')[1] : '',
+          });
+        } else {
+          const textContent = await new Promise((res) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || '').slice(0, 18000));
+            r.readAsText(file, 'utf-8');
+          });
+          pendingAttachments.push({ id, type: 'file', name: file.name, size: file.size, textContent });
+        }
+      }
+      renderAttachmentsPreview();
+      if (event.target) event.target.value = '';
+    }
+
+    function removePendingAttachment(attId) {
+      pendingAttachments = pendingAttachments.filter((a) => a.id !== attId);
+      renderAttachmentsPreview();
+    }
+
+    function renderAttachmentsPreview() {
+      const bar = document.getElementById('attachmentsPreviewBar');
+      const badge = document.getElementById('composerAttachBadge');
+      if (!bar) return;
+      if (!pendingAttachments.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      if (badge) {
+        badge.classList.remove('hidden');
+        badge.textContent = `${pendingAttachments.length}`;
+      }
+      bar.innerHTML = pendingAttachments
+        .map(
+          (a) => `
+          <div class="flex items-center gap-2 rounded-xl border border-purple-400/25 bg-obsidian-950 px-2.5 py-1.5 text-xs">
+            <span>${a.type === 'image' ? '🖼️' : '📄'}</span>
+            <span class="truncate max-w-[140px]">${escapeHtml(a.name)}</span>
+            <button type="button" onclick="removePendingAttachment('${escapeAttr(a.id)}')" class="text-rose-300 cursor-pointer">✕</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /* ---------------- Chat Completion ---------------- */
+    function handleComposerKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (!isGenerating) sendChatMessage();
+      }
+    }
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 176) + 'px';
+    }
+
+    async function sendChatMessage(forcedText = null, forcedAttachments = null) {
+      if (isGenerating) return;
+      if (isListeningVoice) stopVoiceInput();
+
+      const ta = document.getElementById('promptTextarea');
+      const text = forcedText !== null ? forcedText : (ta ? ta.value.trim() : '');
+      const atts = forcedAttachments !== null ? forcedAttachments : [...pendingAttachments];
+      if (!text && !atts.length) {
+        showToast('اكتب سؤالك أو أرفق ملفاً أولاً.', 'warn');
+        return;
+      }
+
+      let chat = getActiveChat() || createNewChat(false);
+      activeChatId = chat.id;
+      switchView('chat');
+
+      const userContent = text || 'حلّل المرفقات المرسلة وأجب بالعربية.';
+      const userMsg = {
+        id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        role: 'user',
+        content: userContent,
+        attachments: atts,
+        timestamp: Date.now(),
+      };
+      if (!chat.messages.length) chat.title = userContent.slice(0, 44);
+      chat.messages.push(userMsg);
+
+      const assistantMsg = {
+        id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        role: 'assistant',
+        content: '',
+        model: settings.selectedModel,
+        sourceLabel: '',
+        isThinking: true,
+        timestamp: Date.now(),
+      };
+      chat.messages.push(assistantMsg);
+
+      if (forcedText === null && ta) {
+        ta.value = '';
+        autoResizeTextarea(ta);
+      }
+      if (forcedAttachments === null) {
+        pendingAttachments = [];
+        renderAttachmentsPreview();
+      }
+
+      persistChats();
+      renderChatHistory();
+      renderMessages();
+      scrollToBottom(true);
+      await runCompletionPipeline(chat.id, assistantMsg.id);
+    }
+
+    async function regenerateAssistantMessage(assistantMsgId) {
+      if (isGenerating) return;
+      const chat = getActiveChat();
+      if (!chat) return;
+      const idx = chat.messages.findIndex((m) => m.id === assistantMsgId);
+      if (idx <= 0) return;
+      chat.messages = chat.messages.slice(0, idx);
+      const regenMsg = {
+        id: 'a_regen_' + Date.now(),
+        role: 'assistant',
+        content: '',
+        model: settings.selectedModel,
+        sourceLabel: '',
+        isThinking: true,
+        timestamp: Date.now(),
+      };
+      chat.messages.push(regenMsg);
+      persistChats();
+      renderMessages();
+      await runCompletionPipeline(chat.id, regenMsg.id);
+    }
+
+    async function runCompletionPipeline(chatId, assistantMsgId) {
+      const chat = chats.find((c) => c.id === chatId);
+      if (!chat) return;
+      const assistantMsg = chat.messages.find((m) => m.id === assistantMsgId);
+      const userMsg = [...chat.messages].reverse().find((m) => m.role === 'user');
+      if (!assistantMsg || !userMsg) return;
+
+      isGenerating = true;
+      currentAbortController = new AbortController();
+      setGeneratingState(true);
+
+      const attachedTexts = (userMsg.attachments || [])
+        .filter((a) => a.type === 'file' && a.textContent)
+        .map((a) => `--- ملف مرفق: ${a.name} ---\n${a.textContent}`)
+        .join('\n\n');
+
+      const localKnowledgeCtx = settings.useRag && knowledgeEntries.length
+        ? knowledgeEntries.slice(0, 5).map((k) => `[مرجع: ${k.title}]\n${k.content.slice(0, 1000)}`).join('\n\n')
+        : '';
+
+      const fullPrompt = [userMsg.content, localKnowledgeCtx, attachedTexts].filter(Boolean).join('\n\n');
+      const images = (userMsg.attachments || []).filter((a) => a.type === 'image' && a.base64).map((a) => a.base64);
+      const history = chat.messages
+        .slice(0, -2)
+        .filter((m) => m.role === 'user' || m.role === 'assistant')
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content || '' }));
+
+      try {
+        let finalAnswer = '';
+        let sourceBadge = '';
+
+        if (settings.useRag && settings.backendUrl.trim()) {
+          try {
+            const res = await fetch(settings.backendUrl.trim(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: fullPrompt,
+                question: userMsg.content,
+                model: settings.selectedModel,
+                embed_model: settings.embedModel,
+                use_rag: settings.useRag,
+                rag_top_k: settings.ragTopK,
+                system_prompt: settings.systemPrompt,
+                history,
+                images,
+                options: {
+                  temperature: settings.temperature,
+                  top_p: settings.topP,
+                  top_k: settings.topK,
+                  repeat_penalty: settings.repeatPenalty,
+                  num_ctx: settings.numCtx,
+                  num_predict: settings.numPredict,
+                },
+              }),
+              signal: currentAbortController.signal,
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (typeof data.answer === 'string' && data.answer.trim()) {
+                finalAnswer = data.answer.trim();
+                sourceBadge = data.rag_used ? 'RAG المحلي' : 'السيرفر المحلي';
+              }
+            }
+          } catch (err) {
+            if (err.name === 'AbortError') throw err;
+          }
+        }
+
+        if (!finalAnswer) {
+          finalAnswer = await callOllamaChat({
+            fullPrompt,
+            images,
+            history,
+            onChunk: (partial) => {
+              assistantMsg.isThinking = false;
+              assistantMsg.content = partial;
+              assistantMsg.sourceLabel = 'Ollama مباشر';
+              refreshSingleMessage(assistantMsg);
+            },
+            signal: currentAbortController.signal,
+          });
+          sourceBadge = 'Ollama مباشر';
+        }
+
+        assistantMsg.isThinking = false;
+        assistantMsg.content = finalAnswer || 'لم يتم استلام رد.';
+        assistantMsg.sourceLabel = sourceBadge;
+      } catch (err) {
+        assistantMsg.isThinking = false;
+        assistantMsg.content = err.name === 'AbortError'
+          ? (assistantMsg.content ? `${assistantMsg.content}\n\n*(تم الإيقاف)*` : '*(تم الإيقاف)*')
+          : `تعذر الاتصال بالنموذج (${err.message || 'خطأ'}). تأكد من تشغيل Ollama أو server.py.`;
+        assistantMsg.sourceLabel = 'تنبيه';
+      } finally {
+        isGenerating = false;
+        currentAbortController = null;
+        setGeneratingState(false);
+        chat.updatedAt = Date.now();
+        persistChats();
+        renderMessages();
+        scrollToBottom(false);
+      }
+    }
+
+    async function callOllamaChat({ fullPrompt, images, history, onChunk, signal }) {
+      const base = settings.ollamaUrl.replace(/\/+$/, '');
+      const messages = [];
+      if (settings.systemPrompt?.trim()) messages.push({ role: 'system', content: settings.systemPrompt.trim() });
+      messages.push(...history);
+      const userPayload = { role: 'user', content: fullPrompt };
+      if (images.length) userPayload.images = images;
+      messages.push(userPayload);
+
+      const shouldStream = Boolean(settings.stream);
+      const res = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: settings.selectedModel,
+          messages,
+          stream: shouldStream,
+          options: {
+            temperature: settings.temperature,
+            top_p: settings.topP,
+            top_k: settings.topK,
+            repeat_penalty: settings.repeatPenalty,
+            num_ctx: settings.numCtx,
+            num_predict: settings.numPredict,
+          },
+        }),
+        signal,
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!shouldStream || !res.body) {
+        const data = await res.json();
+        return (data?.message?.content || '').trim();
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buf = '';
+      let acc = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const obj = JSON.parse(line.trim());
+            const delta = obj?.message?.content || '';
+            if (delta) {
+              acc += delta;
+              if (onChunk) onChunk(acc);
+            }
+          } catch {}
+        }
+      }
+      return acc.trim();
+    }
+
+    function stopGeneration() {
+      if (currentAbortController) currentAbortController.abort();
+    }
+
+    function setGeneratingState(active) {
+      document.getElementById('sendPromptBtn')?.classList.toggle('hidden', active);
+      const stopBtn = document.getElementById('stopGenBtn');
+      if (stopBtn) {
+        stopBtn.classList.toggle('hidden', !active);
+        stopBtn.classList.toggle('inline-flex', active);
+      }
+    }
+
+    function renderMessages() {
+      const container = document.getElementById('messagesList');
+      if (!container) return;
+      const chat = getActiveChat();
+      if (!chat || !chat.messages.length) {
+        container.innerHTML = `
+          <div class="my-auto flex flex-col items-center justify-center py-10 text-center space-y-3">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white">Nexora Ai جاهز</h1>
+            <p class="text-xs sm:text-sm text-purple-200/70 max-w-lg">اسأل عن ملفاتك المحلية أو المكتبات أو الكود، أو افتح أقسام المعرفة والسيرفر وواتساب وGitHub من القائمة.</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = chat.messages.map((m) => renderMessageCard(m)).join('');
+    }
+
+    function refreshSingleMessage(msg) {
+      const target = document.querySelector(`[data-msg-id="${CSS.escape(msg.id)}"]`);
+      if (!target) return renderMessages();
+      const holder = document.createElement('div');
+      holder.innerHTML = renderMessageCard(msg);
+      if (holder.firstElementChild) target.replaceWith(holder.firstElementChild);
+    }
+
+    function renderMessageCard(msg) {
+      const isUser = msg.role === 'user';
+      if (isUser) {
+        return `
+          <div data-msg-id="${escapeAttr(msg.id)}" class="flex items-start justify-end gap-3">
+            <div class="max-w-[85%] rounded-2xl border border-nexora-400/30 bg-obsidian-800 px-4 py-3 text-sm text-white whitespace-pre-wrap">${escapeHtml(msg.content)}</div>
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-nexora-600 text-xs font-bold text-white">أنت</div>
+          </div>
+        `;
+      }
+
+      const body = msg.isThinking
+        ? `<div class="flex items-center gap-2 text-xs text-purple-200/75"><span>جاري إعداد الرد</span><span class="typing-dot h-1.5 w-1.5 rounded-full bg-nexora-400"></span><span class="typing-dot h-1.5 w-1.5 rounded-full bg-nexora-400"></span><span class="typing-dot h-1.5 w-1.5 rounded-full bg-nexora-400"></span></div>`
+        : `<div class="message-prose text-sm text-purple-50">${renderMarkdownBlocks(msg.content || '')}</div>`;
+
+      const actions = !msg.isThinking
+        ? `<div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-purple-400/10 pt-2 text-[11px] text-purple-200/60">
+            <span>${escapeHtml(msg.model || '')} • ${escapeHtml(msg.sourceLabel || '')}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="speakSingleMessageByVoice('${escapeAttr(msg.id)}')" class="rounded-lg px-2 py-1 text-fuchsia-300 hover:bg-obsidian-800 cursor-pointer">صوت</button>
+              <button type="button" onclick="copyAssistantReply('${escapeAttr(msg.id)}')" class="rounded-lg px-2 py-1 hover:bg-obsidian-800 cursor-pointer">نسخ</button>
+              <button type="button" onclick="regenerateAssistantMessage('${escapeAttr(msg.id)}')" class="rounded-lg px-2 py-1 hover:bg-obsidian-800 cursor-pointer">إعادة توليد</button>
+            </div>
+          </div>`
+        : '';
+
+      return `
+        <div data-msg-id="${escapeAttr(msg.id)}" class="flex items-start justify-start gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-nexora-400/35 bg-obsidian-900 text-xs font-bold text-nexora-300">AI</div>
+          <div class="min-w-0 flex-1 max-w-[90%] rounded-2xl border border-purple-400/15 bg-obsidian-900/95 px-4 py-3">${body}${actions}</div>
+        </div>
+      `;
+    }
+
+    function renderMarkdownBlocks(raw) {
+      return escapeHtml(raw)
+        .replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, '<pre dir="ltr" class="my-2 overflow-x-auto rounded-xl border border-purple-400/20 bg-obsidian-950 p-3 text-xs font-mono text-left"><code>$2</code></pre>')
+        .replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-white">$1</strong>')
+        .replace(/\n/g, '<br />');
+    }
+
+    function copyAssistantReply(msgId) {
+      const msg = getActiveChat()?.messages?.find((m) => m.id === msgId);
+      if (msg?.content) copyToClipboard(msg.content, 'تم نسخ الرد.');
+    }
+
+    function copyToClipboard(text, msg = 'تم النسخ.') {
+      if (!text) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg, 'info'));
+    }
+
+    function scrollToBottom(smooth = true) {
+      const c = document.getElementById('messagesContainer');
+      if (c) requestAnimationFrame(() => c.scrollTo({ top: c.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
+    }
+
+    /* ---------------- WhatsApp & GitHub ---------------- */
+    const DEFAULT_WHATSAPP_CONFIG = { defaultPhone: '', verifyToken: 'nexora_wa_verify_token', phoneNumberId: '', accessToken: '' };
+    let whatsappConfig = (() => {
+      try { return { ...DEFAULT_WHATSAPP_CONFIG, ...JSON.parse(localStorage.getItem(KEYS.WHATSAPP) || '{}') }; }
+      catch { return { ...DEFAULT_WHATSAPP_CONFIG }; }
+    })();
+
+    function populateWhatsAppForm() {
+      document.getElementById('waDefaultPhone').value = whatsappConfig.defaultPhone || '';
+      document.getElementById('waVerifyToken').value = whatsappConfig.verifyToken || '';
+      document.getElementById('waPhoneNumberId').value = whatsappConfig.phoneNumberId || '';
+      document.getElementById('waAccessToken').value = whatsappConfig.accessToken || '';
+    }
+
+    function onWhatsAppConfigChange() {
+      whatsappConfig = {
+        defaultPhone: (document.getElementById('waDefaultPhone')?.value || '').replace(/[^\d]/g, ''),
+        verifyToken: (document.getElementById('waVerifyToken')?.value || '').trim(),
+        phoneNumberId: (document.getElementById('waPhoneNumberId')?.value || '').trim(),
+        accessToken: (document.getElementById('waAccessToken')?.value || '').trim(),
+      };
+      localStorage.setItem(KEYS.WHATSAPP, JSON.stringify(whatsappConfig));
+    }
+
+    function fillWhatsAppFromActiveChat() {
+      const last = [...(getActiveChat()?.messages || [])].reverse().find((m) => m.role === 'assistant' && m.content);
+      if (!last?.content) return showToast('لا توجد إجابة لسحبها.', 'warn');
+      document.getElementById('waMessageBody').value = last.content;
+    }
+
+    async function sendWhatsAppMessageFromForm() {
+      onWhatsAppConfigChange();
+      const text = (document.getElementById('waMessageBody')?.value || '').trim();
+      if (!text) return showToast('أدخل نص الرسالة أولاً.', 'warn');
+      try {
+        const res = await fetch(`${getBackendOrigin()}/api/whatsapp/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: whatsappConfig.defaultPhone,
+            text,
+            phone_number_id: whatsappConfig.phoneNumberId,
+            access_token: whatsappConfig.accessToken,
+          }),
+        });
+        const data = await res.json();
+        if (data.wa_url) window.open(data.wa_url, '_blank', 'noopener,noreferrer');
+        showToast(data.message || 'تم تجهيز واتساب.', 'info');
+      } catch {
+        const url = `https://wa.me/${encodeURIComponent(whatsappConfig.defaultPhone)}?text=${encodeURIComponent(text.slice(0, 1500))}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    const DEFAULT_GITHUB_CONFIG = { username: '01127743510o-hub', repo: '01127743510o-hub/nexora-ai', branch: 'main', token: '' };
+    let githubConfig = (() => {
+      try { return { ...DEFAULT_GITHUB_CONFIG, ...JSON.parse(localStorage.getItem(KEYS.GITHUB) || '{}') }; }
+      catch { return { ...DEFAULT_GITHUB_CONFIG }; }
+    })();
+    let githubRepoFiles = [];
+
+    function populateGitHubForm() {
+      document.getElementById('ghUsername').value = githubConfig.username || '';
+      document.getElementById('ghRepo').value = githubConfig.repo || '';
+      document.getElementById('ghBranch').value = githubConfig.branch || 'main';
+      document.getElementById('ghToken').value = githubConfig.token || '';
+      renderGitHubRepoFiles();
+    }
+
+    function onGitHubConfigChange() {
+      githubConfig = {
+        username: (document.getElementById('ghUsername')?.value || '').trim(),
+        repo: (document.getElementById('ghRepo')?.value || '').trim(),
+        branch: (document.getElementById('ghBranch')?.value || '').trim() || 'main',
+        token: (document.getElementById('ghToken')?.value || '').trim(),
+      };
+      localStorage.setItem(KEYS.GITHUB, JSON.stringify(githubConfig));
+    }
+
+    function parseGitHubOwnerAndRepo() {
+      onGitHubConfigChange();
+      const raw = githubConfig.repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '');
+      let owner = githubConfig.username;
+      let repo = raw;
+      if (raw.includes('/')) {
+        const p = raw.split('/').filter(Boolean);
+        owner = p[0] || owner;
+        repo = p[1] || '';
+      }
+      return { owner, repo, branch: githubConfig.branch || 'main', token: githubConfig.token || '' };
+    }
+
+    async function testGitHubConnection() {
+      onGitHubConfigChange();
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (githubConfig.token) headers.Authorization = `Bearer ${githubConfig.token}`;
+      const url = githubConfig.token
+        ? 'https://api.github.com/user'
+        : `https://api.github.com/users/${encodeURIComponent(githubConfig.username)}`;
+      try {
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const d = await res.json();
+        document.getElementById('ghAccountStatus').textContent = `متصل بحساب GitHub: @${d.login || githubConfig.username}`;
+        showToast('تم التحقق من حساب GitHub.', 'info');
+      } catch (err) {
+        showToast(`تعذر التحقق من GitHub (${err.message})`, 'warn');
+      }
+    }
+
+    async function fetchGitHubRepoTree() {
+      const { owner, repo, branch, token } = parseGitHubOwnerAndRepo();
+      if (!owner || !repo) return showToast('أدخل اسم المالك والمستودع أولاً.', 'warn');
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+          { headers }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        githubRepoFiles = (data.tree || []).filter((i) => i.type === 'blob').slice(0, 120);
+        renderGitHubRepoFiles();
+        showToast(`تم جلب ${githubRepoFiles.length} ملفاً.`, 'info');
+      } catch (err) {
+        showToast(`تعذر جلب الملفات (${err.message})`, 'warn');
+      }
+    }
+
+    function renderGitHubRepoFiles() {
+      const listEl = document.getElementById('ghRepoFilesList');
+      const countEl = document.getElementById('ghRepoFilesCount');
+      if (countEl) countEl.textContent = `${githubRepoFiles.length} ملف`;
+      if (!listEl) return;
+      if (!githubRepoFiles.length) {
+        listEl.innerHTML = `<div class="p-4 text-xs text-purple-200/50">لا توجد ملفات معروضة حالياً.</div>`;
+        return;
+      }
+      listEl.innerHTML = githubRepoFiles
+        .map(
+          (f) => `
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+            <span dir="ltr" class="font-mono text-purple-100 truncate">${escapeHtml(f.path)}</span>
+            <button type="button" onclick="importGitHubFileToKnowledge('${escapeAttr(f.path)}')" class="rounded-lg bg-nexora-600 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer">إضافة إلى RAG</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    async function importGitHubFileToKnowledge(filePath) {
+      const { owner, repo, branch, token } = parseGitHubOwnerAndRepo();
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${filePath.split('/').map(encodeURIComponent).join('/')}`;
+      const res = await fetch(rawUrl, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!res.ok) return showToast('تعذر تحميل الملف الخام.', 'warn');
+      const content = (await res.text()).slice(0, 30000);
+      const safeName = `gh_${repo}_${filePath.replace(/[\/\\]+/g, '_')}`;
+      knowledgeEntries.unshift({ id: 'kb_gh_' + Date.now(), title: safeName, category: 'مكتبات ومراجع', content, updatedAt: Date.now() });
+      persistKnowledgeEntries();
+      await syncKnowledgeToBackend(safeName, content);
+      renderKnowledgeView();
+      showToast(`تمت إضافة "${filePath}" إلى RAG.`, 'info');
+    }
+
+    /* ---------------- Helpers ---------------- */
+    function toggleWebSearchSetting(v) { workspaceState.webSearchEnabled = Boolean(v); }
+    function resolveUserApproval(v) {
+      document.getElementById('approvalPromptCard')?.classList.add('hidden');
+      const fn = pendingApprovalResolver;
+      pendingApprovalResolver = null;
+      if (typeof fn === 'function') fn(Boolean(v));
+    }
+    function requestExplanationOnDemand() {
+      const last = [...(getActiveChat()?.messages || [])].reverse().find((m) => m.content);
+      if (!last?.content) return showToast('ابدأ محادثة أولاً.', 'warn');
+      sendChatMessage(`اشرح هذا بوضوح:\n\n${last.content.slice(0, 3000)}`);
+    }
+    function speakSingleMessageByVoice(msgId) {
+      const msg = getActiveChat()?.messages?.find((m) => m.id === msgId);
+      if (!msg?.content || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(msg.content.slice(0, 3000));
+      u.lang = 'ar-EG';
+      window.speechSynthesis.speak(u);
+    }
+    function explainConversationByVoice() {
+      const replies = (getActiveChat()?.messages || []).filter((m) => m.role === 'assistant' && m.content).map((m) => m.content).join(' . ');
+      if (!replies || !('speechSynthesis' in window)) return showToast('لا يوجد نص للشرح الصوتي.', 'warn');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(replies.slice(0, 4000));
+      u.lang = 'ar-EG';
+      window.speechSynthesis.speak(u);
+    }
+    function toggleVoiceCommandMode() { showToast('استخدم زر الميكروفون للتحدث مباشرة في مربع الإدخال.', 'info'); }
+    function openInstallAndPermissionsModal() { document.getElementById('installPermissionsCard')?.classList.remove('hidden'); }
+    function closeInstallAndPermissionsModal() { document.getElementById('installPermissionsCard')?.classList.add('hidden'); }
+    function copyRunCommandSnippet() { copyToClipboard(`cd "${settings.projectDir}" && python .\\server.py`, 'تم نسخ أمر التشغيل.'); }
+    async function requestMicrophonePermissionCheck() {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        s.getTracks().forEach((t) => t.stop());
+        showToast('صلاحية الميكروفون مفعّلة.', 'info');
+      } catch {
+        showToast('لم يتم السماح بالميكروفون.', 'warn');
+      }
+    }
+    function exportActiveChatMarkdown() {
+      const chat = getActiveChat();
+      if (!chat?.messages?.length) return showToast('لا توجد رسائل للتصدير.', 'warn');
+      const md = chat.messages.map((m) => `### ${m.role}\n\n${m.content || ''}`).join('\n\n');
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nexora-chat.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/`/g, '&#96;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      appendConsoleLog('INFO', 'Nexora Ai initialized cleanly.');
+      syncAllModelSelectors();
+      renderChatHistory();
+      renderMessages();
+      renderAttachmentsPreview();
+      renderKnowledgeView();
+      switchView(activeView);
+      runDiagnostics();
+    });
+  </script>
+</body>
+</html>
